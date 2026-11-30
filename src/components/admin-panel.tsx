@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AuctionTimer } from "@/components/auction-timer";
+import { AuctionStartNotice } from "@/components/auction-start-notice";
 import { applyAdminLiveEvents, emptyAdminLiveState, replayAdminSnapshot, type AdminBid, type AdminLiveEvent, type AdminLiveState } from "@/lib/admin-live-state";
 import { emptyAuctionLiveState, normalizeAuctionDashboard, type LiveParticipantInsert } from "@/lib/auction-live-state";
 import { createLiveEventBatcher } from "@/lib/live-event-batcher";
@@ -42,7 +43,9 @@ type FormState = {
   currency: string;
 };
 
-type Message = { kind: "error" | "success"; text: string } | null;
+type Message = { kind: "error" | "success"; text: string }
+  | { kind: "start"; auctionId: string }
+  | null;
 
 const PRODUCT_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
 const DEMO_IMAGE_MAX_BYTES = 1024 * 1024;
@@ -488,12 +491,9 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
       const data = (await response.json()) as { auction?: Auction; error?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not update the auction status.");
       await load(auction.id);
-      setMessage({
-        kind: "success",
-        text: action === "start"
-          ? `Start countdown is running. Bidding opens in ${AUCTION_START_COUNTDOWN_SECONDS} seconds.`
-          : "Bidding for this event has ended.",
-      });
+      setMessage(action === "start"
+        ? { kind: "start", auctionId: auction.id }
+        : { kind: "success", text: "Bidding for this event has ended." });
     } catch (statusError) {
       setMessage({ kind: "error", text: statusError instanceof Error ? statusError.message : "Could not update the auction status." });
     } finally {
@@ -822,12 +822,9 @@ function DemoAuctionEditor() {
         : { ...item, status: "ended" as const, ends_at: now };
     });
     commitState({ ...demoState, auctions });
-    setMessage({
-      kind: "success",
-      text: action === "start"
-        ? `Start countdown is running. Bidding opens in ${AUCTION_START_COUNTDOWN_SECONDS} seconds.`
-        : "Demo bidding has ended.",
-    });
+    setMessage(action === "start"
+      ? { kind: "start", auctionId: selected.id }
+      : { kind: "success", text: "Demo bidding has ended." });
   }
 
   function resetDemo() {
@@ -1211,7 +1208,9 @@ function AuctionManagerView({
               The starting price is the minimum accepted bid. Lower amounts are rejected.
               The leaderboard uses each participant&apos;s highest bid. The timer never ends bidding automatically.
             </p>
-            {message && <div className={`notice ${message.kind === "error" ? "notice-error" : "notice-success"}`} role="status">{message.text}</div>}
+            {message && (message.kind === "start"
+              ? auction?.id === message.auctionId && <AuctionStartNotice startsAt={auction.starts_at} status={auction.status} />
+              : <div className={`notice ${message.kind === "error" ? "notice-error" : "notice-success"}`} role="status">{message.text}</div>)}
             <div className="grid gap-3 border-t border-ink/10 pt-6 sm:flex sm:flex-wrap sm:items-center">
               <button className="btn-primary w-full sm:w-auto" disabled={saving || contentLocked}>{saving ? "Saving…" : auction ? "Save changes" : "Add to queue"}</button>
               {auction?.status === "upcoming" && (
