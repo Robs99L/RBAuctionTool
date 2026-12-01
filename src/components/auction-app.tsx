@@ -21,7 +21,7 @@ import {
 } from "@/lib/auction-live-state";
 import { createLiveEventBatcher } from "@/lib/live-event-batcher";
 import { subscribeAuctionBatches, usesAuctionBroadcast } from "@/lib/auction-broadcast";
-import { applyAuctionQueueEvent, selectNextAuction, selectParticipantAuction, type AuctionQueueEvent } from "@/lib/auction-queue";
+import { applyAuctionQueueEvent, selectNextAuction, selectParticipantAuction, selectPresentationAuction, type AuctionQueueEvent } from "@/lib/auction-queue";
 import { getAuctionNow } from "@/lib/auction-clock";
 import { useAuctionClock } from "@/lib/use-auction-clock";
 import { useTrackOnline } from "@/lib/use-online-count";
@@ -225,8 +225,8 @@ export function AuctionApp({ presentation = false }: { presentation?: boolean })
   const commitAuctions = useCallback((nextAuctions: Auction[]) => {
     auctionsRef.current = nextAuctions;
     setAuctions(nextAuctions);
-    commitAuction(selectParticipantAuction(nextAuctions));
-  }, [commitAuction]);
+    commitAuction(presentation ? selectPresentationAuction(nextAuctions) : selectParticipantAuction(nextAuctions));
+  }, [commitAuction, presentation]);
 
   const loadCurrentAuction = useCallback(async () => {
     if (!client) return;
@@ -769,8 +769,8 @@ function DemoAuctionApp({ presentation = false }: { presentation?: boolean }) {
   const [participant, setParticipant] = useState<Participant | null>(null);
   const [rejoinRequested, setRejoinRequested] = useState(false);
   const demoAuction = useMemo(
-    () => demoState ? selectParticipantAuction(demoState.auctions) : null,
-    [demoState],
+    () => demoState ? (presentation ? selectPresentationAuction(demoState.auctions) : selectParticipantAuction(demoState.auctions)) : null,
+    [demoState, presentation],
   );
   const demoNextAuction = useMemo(
     () => demoState ? selectNextAuction(demoState.auctions, demoAuction?.id) : null,

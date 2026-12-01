@@ -37,6 +37,7 @@ export function selectCurrentAuction(auctions: Auction[]) {
   const ordered = orderAuctions(auctions);
   return (
     ordered.find((auction) => auction.status === "active") ??
+    ordered.find((auction) => auction.presentation_selected) ??
     ordered.find((auction) => auction.status === "upcoming") ??
     [...ordered].reverse().find((auction) => auction.status === "ended") ??
     null
@@ -51,6 +52,13 @@ export function selectParticipantAuction(auctions: Auction[]) {
     ordered.find((auction) => auction.status === "upcoming") ??
     null
   );
+}
+
+export function selectPresentationAuction(auctions: Auction[]) {
+  const ordered = orderAuctions(auctions);
+  return ordered.find((auction) => auction.status === "active") ??
+    ordered.find((auction) => auction.presentation_selected) ??
+    selectParticipantAuction(ordered);
 }
 
 export function selectNextAuction(

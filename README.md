@@ -21,6 +21,7 @@ A responsive live-auction application built with Next.js, TypeScript, Tailwind C
 - Setup, loading, empty, error, reconnection, upcoming, active, and ended states
 - Responsive participant and administrator interfaces
 - Public `/presentation` screen, opened from administration in a new tab, with fullscreen support, the current event, synchronized timer, and the top 10 bidders or all winning places when more than 10 can win; bid amounts appear in the leaderboard after the event ends
+- Administrator selection of the event displayed between bidding rounds, including a preview before starting the 15-second countdown
 - Live online-browser count in administration and presentation, including unregistered visitors and counting multiple tabs of the same browser once
 - Animated snowfall on participant registration/rejoin and presentation pages, hidden when reduced motion is enabled and never intercepting clicks
 
@@ -48,6 +49,14 @@ In development, missing Supabase environment variables automatically enable loca
 Set `NEXT_PUBLIC_DEMO_MODE=true` to force the local demo while keeping Supabase credentials in `.env.local`.
 
 To connect Supabase later, copy `.env.example` to `.env.local` (`Copy-Item .env.example .env.local` in PowerShell), fill in the project values, and restart the development server.
+
+## Presentation event selection
+
+When no event is active, select a saved event in the admin queue and choose **Show in presentation**. The presentation changes to that event on every connected display, including after reloading. This does not start bidding or its timer. The admin queue marks the displayed event with **On presentation**. Unsaved form changes are not published by this action.
+
+Choose **Start this event** when ready. Presentation automatically follows the active event and shows the existing 15-second countdown. Presentation selection is disabled for the entire active round, including the countdown. Ending bidding keeps that event's final result on screen until another event is shown. Participants retain their personal final result until the next event actually starts.
+
+Before deploying this feature, apply [20261201211907_select_presentation_auction.sql](supabase/migrations/20261201211907_select_presentation_auction.sql) after the earlier migrations. It adds a single shared selection, a server-only selection RPC, and automatic selection on event start. The existing auctions Realtime publication and recovery polling distribute it; no additional channel or environment variable is needed. The local demo supports the same workflow across tabs of one browser.
 
 ## Supabase setup
 

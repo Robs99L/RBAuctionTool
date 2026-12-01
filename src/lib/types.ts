@@ -12,6 +12,7 @@ export type Auction = {
   timer_duration_seconds: number;
   currency: string;
   status: AuctionStatus;
+  presentation_selected?: boolean;
   starts_at: string | null;
   ends_at: string | null;
   sort_order: number;

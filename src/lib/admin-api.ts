@@ -86,5 +86,8 @@ export function publicAdminError(error: unknown, fallback: string) {
   if (message.includes("Only an upcoming auction event can be started")) {
     return "Only an upcoming event can be started.";
   }
+  if (message.includes("End bidding before choosing another presentation event.")) {
+    return "End bidding before choosing another presentation event.";
+  }
   return fallback;
 }

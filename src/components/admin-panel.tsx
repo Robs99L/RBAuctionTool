@@ -5,12 +5,13 @@ import { FormEvent, memo, useCallback, useEffect, useMemo, useRef, useState } fr
 import { AdminViewHeader } from "@/components/admin-view-header";
 import { AuctionTimer } from "@/components/auction-timer";
 import { AuctionStartNotice } from "@/components/auction-start-notice";
+import { PresentationEventControl } from "@/components/presentation-event-control";
 import { applyAdminLiveEvents, emptyAdminLiveState, replayAdminSnapshot, type AdminBid, type AdminLiveEvent, type AdminLiveState } from "@/lib/admin-live-state";
 import { emptyAuctionLiveState, normalizeAuctionDashboard, type LiveParticipantInsert } from "@/lib/auction-live-state";
 import { createLiveEventBatcher } from "@/lib/live-event-batcher";
 import { subscribeAuctionBatches, usesAuctionBroadcast } from "@/lib/auction-broadcast";
 import { createRefreshScheduler } from "@/lib/refresh-scheduler";
-import { applyAuctionQueueEvent, moveAuctionInQueue, orderAuctions, selectCurrentAuction } from "@/lib/auction-queue";
+import { applyAuctionQueueEvent, moveAuctionInQueue, orderAuctions, selectCurrentAuction, selectPresentationAuction } from "@/lib/auction-queue";
 import { AUCTION_START_COUNTDOWN_SECONDS } from "@/lib/auction-timer";
 import { selectWinningBids } from "@/lib/auction-winners";
 import { summarizeDonations, type DonationTotal } from "@/lib/donation-summary";
@@ -509,6 +510,27 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
     }
   }
 
+  async function showInPresentation() {
+    if (!auction || saving || auctions.some(item => item.status === "active")) return;
+    setSaving(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/admin/auction", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: auction.id, action: "present" }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "Could not show the event in presentation.");
+      await load(selectedAuctionIdRef.current ?? undefined, true);
+      setMessage({ kind: "success", text: "Presentation updated. Bidding remains closed until you start the event." });
+    } catch (error) {
+      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Could not show the event in presentation." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function queueAction(action: "move_up" | "move_down" | "duplicate") {
     if (!auction || saving) return;
     const isMove = action === "move_up" || action === "move_down";
@@ -632,6 +654,7 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
       }}
       onSave={save}
       onStatusChange={(action) => void changeStatus(action)}
+      onPresent={() => void showInPresentation()}
       onQueueAction={(action) => void queueAction(action)}
       onDelete={() => void deleteAuction()}
       onImport={(file) => void importEvents(file)}
@@ -821,6 +844,7 @@ function DemoAuctionEditor() {
       Date.now() + AUCTION_START_COUNTDOWN_SECONDS * 1000,
     ).toISOString();
     const auctions = demoState.auctions.map((item) => {
+      if (action === "start") item = { ...item, presentation_selected: item.id === selected.id };
       if (action === "start" && item.status === "active" && item.id !== selected.id) {
         return { ...item, status: "ended" as const, ends_at: now };
       }
@@ -853,6 +877,7 @@ function DemoAuctionEditor() {
         id: crypto.randomUUID(),
         title: `${selected.title} (copy)`.slice(0, 120),
         status: "upcoming",
+        presentation_selected: false,
         starts_at: null,
         ends_at: null,
         sort_order: Math.max(0, ...demoState.auctions.map((item) => item.sort_order)) + 1,
@@ -920,6 +945,13 @@ function DemoAuctionEditor() {
       }}
       onSave={save}
       onStatusChange={changeStatus}
+      onPresent={() => {
+        if (!selected || demoState.auctions.some(item => item.status === "active")) return;
+        commitState({ ...demoState, auctions: demoState.auctions.map(item => ({
+          ...item, presentation_selected: item.id === selected.id,
+        })) });
+        setMessage({ kind: "success", text: "Presentation updated. Bidding remains closed until you start the event." });
+      }}
       onQueueAction={queueAction}
       onDelete={deleteAuction}
       onRefresh={() => load(selectedId ?? undefined)}
@@ -944,6 +976,7 @@ function AuctionManagerView({
   onNew,
   onSave,
   onStatusChange,
+  onPresent,
   onQueueAction,
   onDelete,
   onImport,
@@ -967,6 +1000,7 @@ function AuctionManagerView({
   onNew: () => void;
   onSave: (event: FormEvent<HTMLFormElement>) => void;
   onStatusChange: (action: "start" | "end") => void;
+  onPresent: () => void;
   onQueueAction: (action: "move_up" | "move_down" | "duplicate") => void;
   onDelete: () => void;
   onImport?: (file: File) => void;
@@ -995,6 +1029,8 @@ function AuctionManagerView({
     : [];
   const rulesLocked = Boolean(auction && auction.status !== "upcoming");
   const contentLocked = auction?.status === "active";
+  const displayedAuction = selectPresentationAuction(auctions);
+  const hasActiveAuction = auctions.some(item => item.status === "active");
   const selectedIndex = auction ? auctions.findIndex((item) => item.id === auction.id) : -1;
   const [confirmation, setConfirmation] = useState<"start" | "end" | "delete" | null>(null);
 
@@ -1058,6 +1094,13 @@ function AuctionManagerView({
             <button className="btn-primary w-full sm:w-auto" onClick={onNew}>Add event</button>
           </div>
         </div>
+        <PresentationEventControl
+          auction={auction}
+          displayedAuction={displayedAuction}
+          hasActiveAuction={hasActiveAuction}
+          saving={saving}
+          onShow={onPresent}
+        />
         {auctions.length ? (
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {auctions.map((item, index) => (
@@ -1071,6 +1114,9 @@ function AuctionManagerView({
               >
                 <span className={`text-xs font-bold uppercase tracking-[.12em] ${auction?.id === item.id ? "text-white/55" : "text-ink/45"}`}>Event {index + 1}</span>
                 <strong className="mt-2 block truncate">{item.title}</strong>
+                {displayedAuction?.id === item.id && (
+                  <span className="mt-1 block text-xs font-semibold">On presentation</span>
+                )}
                 <span className={`mt-1 block text-xs ${auction?.id === item.id ? "text-white/60" : "text-ink/45"}`}>
                   {item.winner_count} {item.winner_count === 1 ? "winner" : "winners"}
                 </span>

@@ -1,5 +1,15 @@
 # Funktionstest und Fehlerkorrekturen des Auktionstools
 
+## Eventvorschau vor dem Start des Biddings
+
+Stand: 1. Dezember 2026. Ohne aktives Event kann die Administration ein gespeichertes Event auswählen und über **Show in presentation** auf allen Präsentationsgeräten anzeigen. Die Auswahl bleibt nach einem Reload erhalten. Ein aktives Event hat immer Vorrang; während der gesamten aktiven Runde einschließlich des Countdowns ist die Vorschauauswahl gesperrt. **Start this event** startet weiterhin den gemeinsamen 15-Sekunden-Countdown. Nach **End bidding** bleibt das Ergebnis sichtbar, bis ein anderes Event angezeigt wird. Teilnehmer behalten ihr vorheriges Ergebnis bis zum tatsächlichen Start der nächsten Runde. Ungespeicherte Formularänderungen werden durch die Präsentationsauswahl nicht veröffentlicht.
+
+234 lokale Tests, TypeScript, ESLint und der Produktionsbuild sind bestanden. Die neue SQL-Migration wurde mit allen bisherigen Anwendungsmigrationen in PGlite geprüft, einschließlich Serverberechtigungen, gesperrter Browserrollen, eindeutiger Auswahl, abgewiesener Vorschaugebote und der Start-/Endefolge. Die acht Browserprüfungen verwenden ausschließlich eine isolierte lokale Demo: Eventwechsel zwischen Tabs, geschlossene Gebotsannahme vor dem Start, erhaltene Formularänderungen, Reload, 15-Sekunden-Countdown, Sperre während einer aktiven Runde, Anzeige nach dem Ende und Mobilansicht bei 390 Pixeln. Keine gehosteten Supabase-Daten wurden verändert; ein echter Mehrgeräte- oder Lasttest wurde dabei nicht ausgeführt.
+
+Nachweise: [Browserergebnisse](qa/presentation-selection-results.json), [Präsentationsvorschau](qa/presentation-selection-desktop.png), [mobile Administration](qa/presentation-selection-mobile.png). Vor dem Deployment ist [20261201211907_select_presentation_auction.sql](supabase/migrations/20261201211907_select_presentation_auction.sql) auf dem Zielprojekt einzuspielen. Eine weitere Umgebungsvariable oder ein zusätzlicher Realtime-Kanal ist nicht nötig.
+
+Next.js meldete beim ersten Build eine bekannte Sicherheitslücke in der installierten Version 16.4.2. Der erneute Build ist technisch bestanden und zeigt weiterhin die Upgrade-Empfehlung; ein Abhängigkeitsupgrade wurde mit dieser Funktionsänderung nicht durchgeführt.
+
 ## Wiedereinstieg mit demselben Namen und derselben E-Mail
 
 Stand: 16. November 2026. Nach Sitzungsverlust kann dieselbe Person über „Join or rejoin auction“ erneut einsteigen. Name und E-Mail werden mit der vorhandenen Registrierung verglichen; Groß-/Kleinschreibung und äußere Leerzeichen sind unerheblich. Die ursprüngliche Teilnehmer-ID, alle Gebote, der Rang und festgestellte Gewinner bleiben erhalten. Die Registrierung wird an die neue Authsitzung gebunden. Die vorherige Sitzung kann danach keine weiteren Gebote für diese Person abgeben; bei der nächsten abgewiesenen Gebotsabgabe erscheint wieder das Formular. Authabmeldungen führen ebenfalls zum Formular. Nach Auktionsende ermöglicht „Rejoin to see your result“ den Wiedereinstieg für das persönliche Ergebnis, ohne neue Registrierungen oder Gebote zuzulassen.

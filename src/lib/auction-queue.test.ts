@@ -6,6 +6,7 @@ import {
   selectCurrentAuction,
   selectNextAuction,
   selectParticipantAuction,
+  selectPresentationAuction,
 } from "./auction-queue";
 import type { Auction } from "./types";
 
@@ -109,5 +110,31 @@ describe("auction queue", () => {
 
     expect(selectNextAuction(auctions, "live")?.id).toBe("next");
     expect(selectNextAuction(auctions, "later")).toBeNull();
+  });
+
+  it("previews the selected upcoming event while participants keep their final result", () => {
+    const auctions = [lot("ended", 1, "ended"), {
+      ...lot("preview", 3, "upcoming"), presentation_selected: true,
+    }, lot("next", 2, "upcoming")];
+    expect(selectPresentationAuction(auctions)?.id).toBe("preview");
+    expect(selectCurrentAuction(auctions)?.id).toBe("preview");
+    expect(selectParticipantAuction(auctions)?.id).toBe("ended");
+    expect(selectPresentationAuction(auctions)?.starts_at).toBeNull();
+  });
+
+  it("keeps the active event on presentation regardless of the saved preview", () => {
+    const auctions = [{ ...lot("preview", 2, "upcoming"), presentation_selected: true }, lot("live", 1, "active")];
+    expect(selectPresentationAuction(auctions)?.id).toBe("live");
+  });
+
+  it("retains the displayed result even when a later event already ended", () => {
+    const auctions = [{ ...lot("displayed", 1, "ended"), presentation_selected: true }, lot("later", 2, "ended")];
+    expect(selectPresentationAuction(auctions)?.id).toBe("displayed");
+  });
+
+  it("supports older snapshots and a removed presentation event", () => {
+    const auctions = [lot("ended", 1, "ended"), { ...lot("preview", 2, "upcoming"), presentation_selected: true }];
+    expect(selectPresentationAuction(applyAuctionQueueEvent(auctions, { kind: "delete", id: "preview" }))?.id).toBe("ended");
+    expect(selectPresentationAuction([])).toBeNull();
   });
 });

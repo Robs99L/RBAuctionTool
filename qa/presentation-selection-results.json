@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-01T21:29:58.729Z",
+  "mode": "Isolated local demo browser; no Supabase service or production changes",
+  "results": [
+    {
+      "scenario": "Preview changes across tabs while bidding stays closed and participants retain their result",
+      "passed": true
+    },
+    {
+      "scenario": "Showing an event preserves unsaved admin form changes and publishes only saved content",
+      "passed": true
+    },
+    {
+      "scenario": "The presentation selection survives reloading its tab",
+      "passed": true
+    },
+    {
+      "scenario": "Starting the previewed event starts the shared 15-second countdown and moves participants to that round",
+      "passed": true
+    },
+    {
+      "scenario": "Selecting another admin event cannot switch presentation during active bidding or its countdown",
+      "passed": true
+    },
+    {
+      "scenario": "Ending a round keeps its final event on screen",
+      "passed": true
+    },
+    {
+      "scenario": "After closing bidding the administrator can show the next upcoming event",
+      "passed": true
+    },
+    {
+      "scenario": "The admin presentation control fits a 390-pixel mobile viewport",
+      "passed": true
+    }
+  ],
+  "failures": []
+}

@@ -8,6 +8,8 @@ export async function createTestAuctionDatabase() {
     create role anon;
     create role authenticated;
     create role service_role bypassrls;
+    -- Supabase grants its server role access to application tables by default.
+    alter default privileges in schema public grant all on tables to service_role;
     create schema auth;
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$

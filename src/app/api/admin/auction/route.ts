@@ -15,6 +15,7 @@ import {
 } from "@/lib/product-image";
 import { optimizeProductImage } from "@/lib/product-image-server";
 import { validateAuctionInput } from "@/lib/auction-input";
+import { selectCurrentAuction } from "@/lib/auction-queue";
 import { getSupabaseAdminClient, getSupabasePublicReadClient } from "@/lib/supabase-admin";
 
 function unauthorized() {
@@ -111,10 +112,7 @@ export async function GET(request: Request) {
     const requestedId = new URL(request.url).searchParams.get("auctionId");
     const selected =
       auctions.find((auction) => auction.id === requestedId) ??
-      auctions.find((auction) => auction.status === "active") ??
-      auctions.find((auction) => auction.status === "upcoming") ??
-      [...auctions].reverse().find((auction) => auction.status === "ended") ??
-      null;
+      selectCurrentAuction(auctions);
     let bids: unknown[] = [];
     let dashboard: unknown = null;
     if (selected) {
@@ -299,13 +297,13 @@ export async function POST(request: Request) {
   if (!(await isAdminRequest())) return unauthorized();
   const body = (await request.json().catch(() => null)) as {
     id?: string;
-    action?: "start" | "end" | "move_up" | "move_down" | "duplicate" | "payment";
+    action?: "start" | "end" | "present" | "move_up" | "move_down" | "duplicate" | "payment";
     participantId?: string;
     paymentStatus?: "pending" | "paid" | "waived";
   } | null;
   if (
     !body?.id ||
-    !["start", "end", "move_up", "move_down", "duplicate", "payment"].includes(body.action ?? "")
+    !["start", "end", "present", "move_up", "move_down", "duplicate", "payment"].includes(body.action ?? "")
   ) {
     return noStoreJson({ error: "A valid auction action is required." }, { status: 400 });
   }
@@ -322,6 +320,20 @@ export async function POST(request: Request) {
         p_auction_id: body.id,
       });
       if (endError) throw endError;
+    } else if (body.action === "present") {
+      const { error: presentationError } = await client.rpc("set_presentation_auction", {
+        p_auction_id: body.id,
+      });
+      if (presentationError) throw presentationError;
+      const { data: auctions, error: queueError } = await client
+        .from("auctions")
+        .select("*")
+        .order("sort_order", { ascending: true });
+      if (queueError) throw queueError;
+      return noStoreJson({
+        auction: auctions.find((item) => item.id === body.id) ?? null,
+        auctions,
+      });
     } else if (body.action === "move_up" || body.action === "move_down") {
       const { error: reorderError } = await client.rpc("reorder_auction", {
         p_auction_id: body.id,
