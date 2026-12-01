@@ -39,6 +39,7 @@
 }
 
 .brand { gap: 18px; color: var(--presentation-green); font-size: clamp(20px, 1.7vw, 32px); }
+.auctionQrCode { width: clamp(64px, 5vw, 192px); height: auto; aspect-ratio: 1; flex-shrink: 0; object-fit: contain; background: #fff; }
 .controls { display: flex; align-items: center; gap: 24px; }
 .onlineCount { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #dce7dd; border-radius: 999px; background: #f0f6ef; padding: 8px 12px; color: var(--presentation-green); font-size: 16px; font-weight: 700; white-space: nowrap; }
 .connection { display: inline-flex; align-items: center; gap: 10px; border: 1px solid #dce7dd; border-radius: 999px; background: #f0f6ef; padding: 8px 14px; color: var(--presentation-green); font-size: 16px; font-weight: 700; }
@@ -195,6 +196,7 @@
   .header { padding: 8px 12px; gap: 6px; }
   .brand { gap: 6px; font-size: 17px; }
   .brand > :first-child { width: 90px; height: 36px; }
+  .auctionQrCode { width: 48px; }
   .controls { gap: 8px; }
   .connection { padding: 4px 8px; font-size: 12px; }
   .onlineCount { padding: 4px 8px; font-size: 12px; }

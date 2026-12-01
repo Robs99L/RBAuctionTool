@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useId, useState, type CSSProperties } from "react";
 
+import auctionQrCode from "../../AuctionQRCode.png";
 import { AuctionTimer } from "@/components/auction-timer";
 import { OnlineCount } from "@/components/online-count";
 import { RbLogo } from "@/components/rb-logo";
@@ -68,6 +69,14 @@ export function PresentationView({
         <div className={`brand-lockup ${styles.brand}`} aria-label="Roland Berger Christmas Auction">
           <RbLogo />
           <span>Christmas Auction</span>
+          <Image
+            src={auctionQrCode}
+            alt="QR-Code zur Teilnahme an der Christmas Auction"
+            className={styles.auctionQrCode}
+            sizes="(max-width: 600px) 48px, 5vw"
+            loading="eager"
+            unoptimized
+          />
         </div>
         <div className={styles.controls}>
           <OnlineCount demo={demo} className={styles.onlineCount} />
