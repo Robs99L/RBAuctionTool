@@ -57,9 +57,7 @@ export function PresentationView({
   const winners = leaderboard.filter(entry => entry.is_winner);
   const visibleEntries = leaderboard.slice(0, Math.max(10, auction?.winner_count ?? 10));
   const eventImage = auction?.image_url ? (
-    <div className={`event-image-frame ${styles.image}`}>
-      <Image src={auction.image_url} alt={auction.title} fill sizes="(max-width: 600px) 100vw, 50vw" className="object-contain" />
-    </div>
+    <PresentationEventImage key={auction.image_url} src={auction.image_url} title={auction.title} />
   ) : null;
 
   return (
@@ -100,7 +98,7 @@ export function PresentationView({
       {auction ? (
         <div className={styles.content}>
           <section className={styles.event} aria-labelledby="presentation-event-title">
-            {eventImage && <div className={styles.imageArea}>{eventImage}</div>}
+            {eventImage}
             <div className={styles.eventDetails}>
               <div className={styles.eventHeading}>
                 <p className={styles.eyebrow}>Current event</p>
@@ -147,6 +145,29 @@ export function PresentationView({
         {nextEventName && <span className={styles.nextEvent}>Next event: <strong>{nextEventName}</strong></span>}
       </footer>
     </main>
+  );
+}
+
+function PresentationEventImage({ src, title }: { src: string; title: string }) {
+  const [aspectRatio, setAspectRatio] = useState(16 / 9);
+
+  return (
+    <div className={styles.imageArea} style={{ "--event-image-ratio": aspectRatio } as CSSProperties}>
+      <div className={`event-image-frame ${styles.image}`} style={{ aspectRatio }}>
+        <Image
+          src={src}
+          alt={title}
+          fill
+          sizes="(max-width: 600px) 100vw, 50vw"
+          className="object-contain"
+          onLoad={({ currentTarget }) => {
+            if (currentTarget.naturalWidth && currentTarget.naturalHeight) {
+              setAspectRatio(currentTarget.naturalWidth / currentTarget.naturalHeight);
+            }
+          }}
+        />
+      </div>
+    </div>
   );
 }
 
