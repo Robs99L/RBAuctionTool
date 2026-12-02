@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import christmasAuctionImage from "../../Roland Berger Christmas Auction Pic.png";
+import charityAuctionImage from "../../Roland Berger Charity Auction Pic.png";
 import { AuctionTimer } from "@/components/auction-timer";
 import { PresentationView } from "@/components/presentation-view";
 import { RbLogo } from "@/components/rb-logo";
@@ -959,7 +959,7 @@ function Header({
         <div className="brand-lockup">
           <RbLogo />
           <span className="max-w-20 text-xs leading-tight sm:max-w-none sm:text-base">
-            Christmas Auction
+            Charity Auction
           </span>
         </div>
         <div className="flex items-center justify-end gap-2 sm:gap-3">
@@ -1016,8 +1016,8 @@ function JoinExperience({ auction, nextEventName, onJoined, onJoin }: {
       <Snowfall variant="participant" />
       <section className="min-w-0 max-w-full overflow-hidden bg-ink">
         <Image
-          src={christmasAuctionImage}
-          alt="Christmas Auction"
+          src={charityAuctionImage}
+          alt="Charity Auction"
           sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) 320px, 54vw"
           className={styles.joinImage}
           placeholder="blur"
@@ -1027,7 +1027,7 @@ function JoinExperience({ auction, nextEventName, onJoined, onJoin }: {
 
       <section className="flex min-w-0 items-center px-4 py-5 sm:px-12 sm:py-10 lg:px-16">
         <div className="flex w-full max-w-lg flex-col">
-          <h2 className="wrap-anywhere text-2xl font-semibold leading-tight sm:text-4xl">Welcome to the OPS/IND Christmas Auction</h2>
+          <h2 className="wrap-anywhere text-2xl font-semibold leading-tight sm:text-4xl">Welcome to the OPS/IND Charity Auction</h2>
           <p className="mt-2 text-lg font-semibold text-forest sm:mt-3">
             {auction.status === "ended" ? "Rejoin to see your result." : "Join the bidding."}
           </p>

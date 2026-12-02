@@ -1,4 +1,4 @@
-# RBAuctionTool
+# Charity Auction — RBAuctionTool
 
 A responsive live-auction application built with Next.js, TypeScript, Tailwind CSS, Supabase PostgreSQL/Auth/Realtime, and Netlify. Participants join with their name and email address, submit bids through an atomic database function, and receive accepted bids over a Supabase Realtime channel. A separate server-protected page manages an ordered queue of auction products and shows the donation total from the winning bids per product.
 
@@ -53,7 +53,7 @@ To connect Supabase later, copy `.env.example` to `.env.local` (`Copy-Item .env.
 
 ## Presentation event selection
 
-Before the auction starts, `/presentation` shows a Christmas welcome slide headed **OPS / IND / PXP Christmas Auction**, with a large copy of the existing `AuctionQRCode.png`. The QR link leads to participant registration, which remains available before any event opens for bidding. The welcome slide stays visible after reloading.
+Before the auction starts, `/presentation` shows a Christmas welcome slide headed **OPS / IND / PXP Charity Auction**, with a large copy of the existing `AuctionQRCode.png`. The QR link leads to participant registration, which remains available before any event opens for bidding. The welcome slide stays visible after reloading.
 
 Choose **Start auction** in administration to show the first saved event in queue order. This selects that event in administration too, and leaves its status `upcoming`, its timer stopped, and bidding closed. The first event is chosen on the server using the saved queue order, regardless of which event the administrator was editing. Then choose **Start this event** to begin its 15-second countdown and open bidding. The event-start button is disabled while the welcome slide is displayed.
 
@@ -112,6 +112,9 @@ Never prefix the service-role key or administrator secret with `NEXT_PUBLIC_`. D
 5. Reorder or duplicate upcoming products as needed. Deletion is allowed only while a product is upcoming and has no registrations or bids.
 6. Select a queued product and choose **Start this event** when bidding should open. Starting it atomically ends any previous active lot and shows everyone a synchronized 15-second countdown; bids are accepted only after it reaches zero. Choose **End bidding** to close it. Both actions require confirmation. While bidding is live, every event setting is read-only. Pricing, currency, winner count, and timer rules remain immutable after the event ends; descriptive content can then be corrected again.
 7. For ended products, review the finalized winners and download the CSV report from **Export winners**.
+8. To clear the entire auction, choose **Reset database**, review the deletion summary, and type `RESET` before confirming. This permanently removes every event, registration/contact, bid, winner and payment record, including live events. Download reports first if needed. Event images in this project's Storage bucket are removed after the database transaction; images reused by newly created events are retained. A cleanup failure is reported separately. Administrator configuration, anonymous Auth accounts and the audit trail are retained. The local demo clears only its browser data; **Reset demo** still restores the sample events.
+
+Apply [`20261202180422_reset_auction_data.sql`](supabase/migrations/20261202180422_reset_auction_data.sql) after the preceding migrations before using database reset on a hosted project. Applying the migration creates the server-only reset function; it does not delete any auction data. Browser roles cannot call it directly, and the protected API requires an admin session, a same-origin POST and the explicit `RESET` confirmation. The reset transaction retains DELETE audit and Realtime notifications so connected presentation and participant views return to their waiting state.
 
 The admin product cards and bid ranking show a donation total calculated in PostgreSQL. It sums the highest bid from each participant currently occupying a winning place. Ended events use their persisted winning amounts. Earlier increases by the same participant are not counted again. Participant emails are visible only in protected administration.
 

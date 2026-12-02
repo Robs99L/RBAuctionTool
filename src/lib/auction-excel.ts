@@ -46,7 +46,7 @@ function styleHeader(worksheet: Worksheet) {
 
 export async function createAuctionImportTemplate() {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Christmas Auction Tool";
+  workbook.creator = "Charity Auction Tool";
   workbook.created = new Date();
   workbook.modified = new Date();
 

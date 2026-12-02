@@ -9,9 +9,9 @@ export function AdminViewHeader({ authenticated = false, demo = false }: {
 }) {
   return (
     <header className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-      <Link href="/" className="brand-lockup" aria-label="Back to Christmas Auction">
+      <Link href="/" className="brand-lockup" aria-label="Back to Charity Auction">
         <RbLogo />
-        <span className="max-w-44 text-sm leading-tight sm:max-w-none sm:text-base">Christmas Auction</span>
+        <span className="max-w-44 text-sm leading-tight sm:max-w-none sm:text-base">Charity Auction</span>
       </Link>
       <nav className="flex flex-wrap items-center gap-4" aria-label="Auction views">
         <OnlineCount demo={demo} />

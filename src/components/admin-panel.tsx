@@ -3,9 +3,11 @@
 import { FormEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AdminViewHeader } from "@/components/admin-view-header";
+import { AdminEventQueue } from "@/components/admin-event-queue";
 import { AuctionTimer } from "@/components/auction-timer";
 import { AuctionStartNotice } from "@/components/auction-start-notice";
 import { PresentationEventControl } from "@/components/presentation-event-control";
+import { ResetAuctionControl } from "@/components/reset-auction-control";
 import { applyAdminLiveEvents, emptyAdminLiveState, replayAdminSnapshot, type AdminBid, type AdminLiveEvent, type AdminLiveState } from "@/lib/admin-live-state";
 import { emptyAuctionLiveState, normalizeAuctionDashboard, type LiveParticipantInsert } from "@/lib/auction-live-state";
 import { createLiveEventBatcher } from "@/lib/live-event-batcher";
@@ -44,7 +46,7 @@ type FormState = {
   currency: string;
 };
 
-type Message = { kind: "error" | "success"; text: string }
+type Message = { kind: "error" | "success"; text: string; scope?: "reset" }
   | { kind: "start"; auctionId: string }
   | null;
 
@@ -304,10 +306,11 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
         }, data.participants ?? [], liveEventsRef.current);
         liveBatcherRef.current?.cancel();
         const selected = next.auction;
+        const selectionChanged = selectedAuctionIdRef.current !== (selected?.id ?? null);
         selectedAuctionIdRef.current = selected?.id ?? null;
         commitDashboard(next);
         setSnapshotReady(true);
-        if (!preserveForm) setForm(selected ? formFromAuction(selected) : emptyForm);
+        if (!preserveForm || selectionChanged) setForm(selected ? formFromAuction(selected) : emptyForm);
       } catch (loadError) {
         if (requestId !== loadRequestRef.current) return;
         setSnapshotReady(false);
@@ -626,6 +629,47 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
     }
   }
 
+  async function resetDatabase() {
+    if (saving) return;
+    setSaving(true);
+    setMessage(null);
+    suppressAuctionRefreshUntilRef.current = Date.now() + 60_000;
+    try {
+      const response = await fetch("/api/admin/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: "RESET" }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (response.status === 401) {
+        onSignedOut();
+        return;
+      }
+      const data = await response.json() as { error?: string; deletedEventCount: number; imageCleanupFailed?: boolean };
+      if (!response.ok) throw new Error(data.error ?? "Could not reset the auction database.");
+      // Discard snapshots and queued notifications captured before the reset.
+      loadRequestRef.current += 1;
+      loadInFlightRef.current = null;
+      pendingLoadRef.current = null;
+      liveEventsRef.current = [];
+      liveBatcherRef.current?.cancel();
+      creatingAuctionRef.current = false;
+      selectedAuctionIdRef.current = null;
+      commitDashboard(emptyAdminLiveState());
+      setForm(emptyForm);
+      setSnapshotReady(false);
+      await load();
+      setMessage({ kind: "success", scope: "reset", text: data.imageCleanupFailed
+        ? "All auction data was reset. Some event images could not be removed from storage."
+        : `Database reset. ${data.deletedEventCount} ${data.deletedEventCount === 1 ? "event was" : "events were"} deleted, including registrations, bids and winner data.` });
+    } catch (resetError) {
+      setMessage({ kind: "error", scope: "reset", text: resetError instanceof Error ? resetError.message : "Could not reset the auction database." });
+    } finally {
+      suppressAuctionRefreshUntilRef.current = 0;
+      setSaving(false);
+    }
+  }
+
   async function signOut() {
     await fetch("/api/admin/session", { method: "DELETE" });
     onSignedOut();
@@ -679,6 +723,7 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
       onStartAuction={() => void startAuction()}
       onQueueAction={(action) => void queueAction(action)}
       onDelete={() => void deleteAuction()}
+      onResetDatabase={() => void resetDatabase()}
       onImport={(file) => void importEvents(file)}
       onRefresh={() => void load(auction?.id)}
       onSignOut={() => void signOut()}
@@ -953,6 +998,14 @@ function DemoAuctionEditor() {
       saving={false}
       demo
       onReset={resetDemo}
+      onResetDatabase={() => {
+        const next: DemoAuctionState = { auctions: [], bids: [], participants: [] };
+        clearDemoParticipantId();
+        commitState(next);
+        setSelectedId(null);
+        setForm(emptyForm);
+        setMessage({ kind: "success", scope: "reset", text: "All local demo events, registrations, bids and winner data were deleted." });
+      }}
       onFormChange={setForm}
       onSelect={(id) => {
         const next = demoState.auctions.find((item) => item.id === id) ?? null;
@@ -1017,6 +1070,7 @@ function AuctionManagerView({
   onRefresh,
   onSignOut,
   onReset,
+  onResetDatabase,
 }: {
   auctions: Auction[];
   auction: Auction | null;
@@ -1042,6 +1096,7 @@ function AuctionManagerView({
   onRefresh: () => void;
   onSignOut?: () => void;
   onReset?: () => void;
+  onResetDatabase: () => void;
 }) {
   const auctionKey = auction?.id ?? "new";
   const [selectedImage, setSelectedImage] = useState<{ auctionKey: string; file: File } | null>(null);
@@ -1067,6 +1122,7 @@ function AuctionManagerView({
   const displayedAuction = selectPresentationAuction(auctions);
   const hasActiveAuction = auctions.some(item => item.status === "active");
   const selectedIndex = auction ? auctions.findIndex((item) => item.id === auction.id) : -1;
+  const editorRef = useRef<HTMLElement>(null);
   const [confirmation, setConfirmation] = useState<"start" | "end" | "delete" | null>(null);
 
   const rankedBidders = useMemo<LeaderboardEntry[]>(() => {
@@ -1100,11 +1156,15 @@ function AuctionManagerView({
         </div>
       )}
 
-      <section className="panel p-4 sm:p-6">
+      {message && message.kind !== "start" && message.scope === "reset" && (
+        <div className={`notice ${message.kind === "error" ? "notice-error" : "notice-success"}`} role="status">{message.text}</div>
+      )}
+
+      <section className="panel p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.16em] text-forest">Auction sequence</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-[-.03em]">Event queue</h1>
+            <h1 className="mt-1 text-2xl font-semibold tracking-[-.03em]">Event management</h1>
           </div>
           <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 sm:w-auto sm:justify-end">
             {!demo && <a className="text-link inline-flex min-h-11 items-center" href="/api/admin/auction-import">Download Excel template</a>}
@@ -1126,6 +1186,10 @@ function AuctionManagerView({
             )}
             {!demo && <a className="text-link inline-flex min-h-11 items-center" href="/api/admin/export">Export winners</a>}
             {onSignOut && <button className="text-link min-h-11" onClick={onSignOut}>Sign out</button>}
+            <ResetAuctionControl eventCount={auctions.length} saving={saving} demo={demo} onReset={() => {
+              setSelectedImage(null);
+              onResetDatabase();
+            }} />
             <button className="btn-primary w-full sm:w-auto" onClick={onNew}>Add event</button>
           </div>
         </div>
@@ -1138,238 +1202,223 @@ function AuctionManagerView({
           onShow={onPresent}
           onStartAuction={onStartAuction}
         />
-        {auctions.length ? (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {auctions.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={auction?.id === item.id}
-                aria-current={auction?.id === item.id ? "true" : undefined}
-                className={`cursor-pointer rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime ${auction?.id === item.id ? "border-forest bg-forest text-white" : "border-ink/10 bg-white/70 hover:border-forest hover:shadow-md"}`}
-                onClick={() => onSelect(item.id)}
-              >
-                <span className={`text-xs font-bold uppercase tracking-[.12em] ${auction?.id === item.id ? "text-white/55" : "text-ink/45"}`}>Event {index + 1}</span>
-                <strong className="mt-2 block truncate">{item.title}</strong>
-                {displayedAuction?.id === item.id && (
-                  <span className="mt-1 block text-xs font-semibold">On presentation</span>
-                )}
-                <span className={`mt-1 block text-xs ${auction?.id === item.id ? "text-white/60" : "text-ink/45"}`}>
-                  {item.winner_count} {item.winner_count === 1 ? "winner" : "winners"}
-                </span>
-                <span className={`mt-1 block text-xs ${auction?.id === item.id ? "text-white/75" : "text-forest"}`}>
-                  Donation total: {formatMoney(donationTotalsByAuction.get(item.id)?.total_bid_amount ?? 0, item.currency)}
-                </span>
-                <span className={`mt-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.08em] ${auction?.id === item.id ? "text-white/75" : "text-ink/55"}`}>
-                  <span className={`status-dot ${item.status}`} />{item.status}
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-5 rounded-xl border border-dashed border-ink/15 p-7 text-center text-sm text-ink/50">No events yet. Add the first event.</div>
-        )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <section className="panel p-4 sm:p-8">
-          <div className="mb-7 flex flex-wrap items-start justify-between gap-5">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[.16em] text-forest">Event settings</p>
-              <h2 className="mt-2 text-3xl font-semibold">{auction ? "Edit event" : "Add an event"}</h2>
+      <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <AdminEventQueue
+          auctions={auctions}
+          selectedId={auction?.id}
+          displayedId={displayedAuction?.id}
+          donationTotals={donationTotalsByAuction}
+          onSelect={(id) => {
+            onSelect(id);
+            if (window.matchMedia("(max-width: 1023px)").matches) {
+              editorRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+              editorRef.current?.focus({ preventScroll: true });
+            }
+          }}
+        />
+        <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <section ref={editorRef} tabIndex={-1} aria-labelledby="event-editor-title" className="panel scroll-mt-6 p-4 outline-none sm:p-6">
+            <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[.16em] text-forest">{auction ? `Event ${selectedIndex + 1} of ${auctions.length}` : "Event settings"}</p>
+                <h2 id="event-editor-title" className="mt-2 break-words text-2xl font-semibold">{auction ? auction.title : "Add an event"}</h2>
+                {auction && <span className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-ink/60"><span className={`status-dot ${auction.status}`} />{auction.status === "active" ? "Live" : auction.status === "ended" ? "Ended" : "Upcoming"}</span>}
+              </div>
+              {auction && (
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
+                  <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving || selectedIndex <= 0} onClick={() => onQueueAction("move_up")}>Move up</button>
+                  <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving || selectedIndex >= auctions.length - 1} onClick={() => onQueueAction("move_down")}>Move down</button>
+                  <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving} onClick={() => onQueueAction("duplicate")}>Duplicate</button>
+                  {auction.status === "upcoming" && (
+                    <button type="button" className="btn-danger w-full sm:w-auto" disabled={saving} onClick={() => setConfirmation("delete")}>Delete</button>
+                  )}
+                </div>
+              )}
             </div>
+
             {auction && (
-              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
-                <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving || selectedIndex <= 0} onClick={() => onQueueAction("move_up")}>Move up</button>
-                <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving || selectedIndex >= auctions.length - 1} onClick={() => onQueueAction("move_down")}>Move down</button>
-                <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving} onClick={() => onQueueAction("duplicate")}>Duplicate</button>
-                {auction.status === "upcoming" && (
-                  <button type="button" className="btn-danger w-full sm:w-auto" disabled={saving} onClick={() => setConfirmation("delete")}>Delete</button>
+              <AuctionTimer
+                startsAt={auction.starts_at}
+                durationSeconds={auction.timer_duration_seconds}
+                status={auction.status}
+                compact
+                className="mb-7"
+              />
+            )}
+
+            {rulesLocked && (
+              <div className="notice notice-info mb-6" role="status">
+                {contentLocked
+                  ? "This event is live. All settings are locked until bidding has ended."
+                  : "Auction rules stay locked after the event ends. Name, description, and image can be updated."}
+              </div>
+            )}
+
+            <form key={auctionKey} onSubmit={onSave} className="space-y-5">
+              <div>
+                <label className="field-label" htmlFor="title">Event name</label>
+                <input id="title" name="title" className="field" value={form.title} onChange={(event) => updateField("title", event.target.value)} readOnly={contentLocked} aria-disabled={contentLocked} maxLength={120} required />
+              </div>
+              <div>
+                <label className="field-label" htmlFor="description">Description</label>
+                <textarea id="description" name="description" className="field min-h-32 resize-y" value={form.description} onChange={(event) => updateField("description", event.target.value)} readOnly={contentLocked} aria-disabled={contentLocked} maxLength={4000} />
+              </div>
+              <div>
+                <label className="field-label" htmlFor="image">Event image</label>
+                <input
+                  key={auctionKey}
+                  id="image"
+                  name="image"
+                  type="file"
+                  accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+                  className="field text-sm file:mr-2 file:rounded-full file:border-0 file:bg-forest file:px-3 file:py-2 file:text-sm file:font-bold file:text-white sm:file:mr-4 sm:file:px-4"
+                  disabled={contentLocked}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] ?? null;
+                    const error = file && !PRODUCT_IMAGE_TYPES.includes(file.type)
+                      ? "Select a PNG or JPEG image."
+                      : file && file.size > imageMaxBytes
+                        ? `The image must not exceed ${demo ? "1 MB" : "4 MB"}.`
+                        : "";
+                    event.target.setCustomValidity(error);
+                    if (error) {
+                      event.target.reportValidity();
+                      setSelectedImage(null);
+                      return;
+                    }
+                    setSelectedImage(file ? { auctionKey, file } : null);
+                  }}
+                />
+                <p className="mt-2 text-xs text-ink/45">
+                  PNG or JPEG, maximum {demo ? "1 MB in demo mode" : "4 MB"}. 16:9 is recommended, for example an exported PowerPoint slide. Choosing no file keeps the current image.
+                </p>
+                {imagePreviewUrl && (
+                  <div className="event-image-frame mt-3 max-w-2xl rounded-2xl border border-ink/10 bg-mist">
+                    <img src={imagePreviewUrl} alt="Event preview" className="h-full w-full object-contain" />
+                  </div>
+                )}
+              </div>
+              <input type="hidden" name="minimumIncrement" value={form.minimumIncrement} />
+              <input type="hidden" name="maximumDifference" value={form.maximumDifference} />
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div>
+                  <label className="field-label" htmlFor="starting-price">Starting price</label>
+                  <input id="starting-price" name="startingPrice" type="number" min="0" step="0.01" className="field" value={form.startingPrice} onChange={(event) => updateField("startingPrice", event.target.value)} readOnly={rulesLocked} aria-disabled={rulesLocked} required />
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="winner-count">Winning bidders</label>
+                  <input id="winner-count" name="winnerCount" type="number" min="1" max="1000" step="1" className="field" value={form.winnerCount} onChange={(event) => updateField("winnerCount", event.target.value)} readOnly={rulesLocked} aria-disabled={rulesLocked} required />
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="timer-duration">Timer duration (minutes)</label>
+                  <input
+                    id="timer-duration"
+                    name="timerDurationMinutes"
+                    type="number"
+                    min="0.5"
+                    max="1440"
+                    step="0.5"
+                    className="field"
+                    value={form.timerDurationMinutes}
+                    onChange={(event) => updateField("timerDurationMinutes", event.target.value)}
+                    readOnly={rulesLocked}
+                    aria-disabled={rulesLocked}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="currency">Currency</label>
+                  <input id="currency" name="currency" className="field uppercase" value={form.currency} onChange={(event) => updateField("currency", event.target.value.toUpperCase())} readOnly={rulesLocked} aria-disabled={rulesLocked} minLength={3} maxLength={3} required />
+                </div>
+              </div>
+              <p className="text-xs leading-5 text-ink/45">
+                The starting price is the minimum accepted bid. Lower amounts are rejected.
+                The leaderboard uses each participant&apos;s highest bid. The timer never ends bidding automatically.
+              </p>
+              {message && (message.kind === "start"
+                ? auction?.id === message.auctionId && <AuctionStartNotice startsAt={auction.starts_at} status={auction.status} />
+                : !message.scope && <div className={`notice ${message.kind === "error" ? "notice-error" : "notice-success"}`} role="status">{message.text}</div>)}
+              <div className="grid gap-3 border-t border-ink/10 pt-6 sm:flex sm:flex-wrap sm:items-center">
+                <button className="btn-primary w-full sm:w-auto" disabled={saving || contentLocked}>{saving ? "Saving…" : auction ? "Save changes" : "Add to queue"}</button>
+                {auction?.status === "upcoming" && (
+                  <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving || !displayedAuction} onClick={() => setConfirmation("start")}>Start this event</button>
+                )}
+                {auction?.status === "active" && (
+                  <button type="button" className="btn-danger w-full sm:w-auto" disabled={saving} onClick={() => setConfirmation("end")}>End bidding</button>
+                )}
+              </div>
+            </form>
+          </section>
+
+          <aside className="panel self-start p-4 sm:p-6">
+            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[.16em] text-ink/45">Selected event</p>
+                <h2 className="mt-1 text-2xl font-semibold tracking-[-.03em]">Bid ranking</h2>
+                <p className="mt-1 text-xs text-ink/45">Highest bid per person, ranked from highest to lowest.</p>
+                {!demo && <p className="mt-1 text-xs text-ink/60" role="status">{connection === "live" ? "Live" : connection === "connecting" ? "Synchronizing…" : "Reconnecting…"}</p>}
+                {auction && (
+                  <div className="mt-1 space-y-1 text-xs text-ink/45">
+                    <p>Top {auction.winner_count} distinct {auction.winner_count === 1 ? "bidder wins" : "bidders win"}</p>
+                    <p className="font-semibold text-forest">
+                      Donation total: {formatMoney(selectedDonationTotal?.total_bid_amount ?? 0, auction.currency)} from {selectedDonationTotal?.bid_count ?? 0} winning {(selectedDonationTotal?.bid_count ?? 0) === 1 ? "bid" : "bids"}
+                    </p>
+                  </div>
+                )}
+              </div>
+              <button className="text-link min-h-11" onClick={onRefresh}>Refresh</button>
+            </div>
+            {rankedBidders.length && auction ? (
+              <ol className="mt-5 divide-y divide-ink/10" aria-label="Bid ranking">
+                {rankedBidders.map(entry => (
+                  <AdminRankRow
+                    key={entry.participant_id}
+                    rank={entry.bidder_rank}
+                    username={entry.username}
+                    amount={entry.amount}
+                    createdAt={entry.created_at}
+                    isWinner={entry.is_winner}
+                    email={participantEmails.get(entry.participant_id) ?? ""}
+                    currency={auction.currency}
+                  />
+                ))}
+              </ol>
+            ) : (
+              <div className="mt-5 rounded-xl border border-dashed border-ink/15 p-7 text-center text-sm text-ink/50">No accepted bids for this event yet.</div>
+            )}
+
+            {auction?.status === "ended" && (
+              <div className="mt-7 border-t border-ink/10 pt-6">
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[.16em] text-ink/45">Final result</p>
+                    <h3 className="mt-1 text-lg font-semibold">Winners</h3>
+                  </div>
+                  {!demo && <a className="text-link text-sm" href="/api/admin/export">CSV export</a>}
+                </div>
+                {selectedWinnerReport.length ? (
+                  <ul className="mt-4 divide-y divide-ink/10">
+                    {selectedWinnerReport.map((entry) => (
+                      <li key={entry.participant_id} className="py-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">#{entry.winner_rank} {entry.username}</p>
+                            <p className="truncate text-xs text-ink/45">{entry.email}</p>
+                            <p className="mt-1 text-xs font-semibold text-forest">{formatMoney(entry.winning_amount, entry.currency)}</p>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-4 text-sm text-ink/50">This event ended without a winning bid.</p>
                 )}
               </div>
             )}
-          </div>
-
-          {auction && (
-            <AuctionTimer
-              startsAt={auction.starts_at}
-              durationSeconds={auction.timer_duration_seconds}
-              status={auction.status}
-              compact
-              className="mb-7"
-            />
-          )}
-
-          {rulesLocked && (
-            <div className="notice notice-info mb-6" role="status">
-              {contentLocked
-                ? "This event is live. All settings are locked until bidding has ended."
-                : "Auction rules stay locked after the event ends. Name, description, and image can be updated."}
-            </div>
-          )}
-
-          <form key={auctionKey} onSubmit={onSave} className="space-y-5">
-            <div>
-              <label className="field-label" htmlFor="title">Event name</label>
-              <input id="title" name="title" className="field" value={form.title} onChange={(event) => updateField("title", event.target.value)} readOnly={contentLocked} aria-disabled={contentLocked} maxLength={120} required />
-            </div>
-            <div>
-              <label className="field-label" htmlFor="description">Description</label>
-              <textarea id="description" name="description" className="field min-h-32 resize-y" value={form.description} onChange={(event) => updateField("description", event.target.value)} readOnly={contentLocked} aria-disabled={contentLocked} maxLength={4000} />
-            </div>
-            <div>
-              <label className="field-label" htmlFor="image">Event image</label>
-              <input
-                key={auctionKey}
-                id="image"
-                name="image"
-                type="file"
-                accept=".png,.jpg,.jpeg,image/png,image/jpeg"
-                className="field text-sm file:mr-2 file:rounded-full file:border-0 file:bg-forest file:px-3 file:py-2 file:text-sm file:font-bold file:text-white sm:file:mr-4 sm:file:px-4"
-                disabled={contentLocked}
-                onChange={(event) => {
-                  const file = event.target.files?.[0] ?? null;
-                  const error = file && !PRODUCT_IMAGE_TYPES.includes(file.type)
-                    ? "Select a PNG or JPEG image."
-                    : file && file.size > imageMaxBytes
-                      ? `The image must not exceed ${demo ? "1 MB" : "4 MB"}.`
-                      : "";
-                  event.target.setCustomValidity(error);
-                  if (error) {
-                    event.target.reportValidity();
-                    setSelectedImage(null);
-                    return;
-                  }
-                  setSelectedImage(file ? { auctionKey, file } : null);
-                }}
-              />
-              <p className="mt-2 text-xs text-ink/45">
-                PNG or JPEG, maximum {demo ? "1 MB in demo mode" : "4 MB"}. 16:9 is recommended, for example an exported PowerPoint slide. Choosing no file keeps the current image.
-              </p>
-              {imagePreviewUrl && (
-                <div className="event-image-frame mt-3 max-w-2xl rounded-2xl border border-ink/10 bg-mist">
-                  <img src={imagePreviewUrl} alt="Event preview" className="h-full w-full object-contain" />
-                </div>
-              )}
-            </div>
-            <input type="hidden" name="minimumIncrement" value={form.minimumIncrement} />
-            <input type="hidden" name="maximumDifference" value={form.maximumDifference} />
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              <div>
-                <label className="field-label" htmlFor="starting-price">Starting price</label>
-                <input id="starting-price" name="startingPrice" type="number" min="0" step="0.01" className="field" value={form.startingPrice} onChange={(event) => updateField("startingPrice", event.target.value)} readOnly={rulesLocked} aria-disabled={rulesLocked} required />
-              </div>
-              <div>
-                <label className="field-label" htmlFor="winner-count">Winning bidders</label>
-                <input id="winner-count" name="winnerCount" type="number" min="1" max="1000" step="1" className="field" value={form.winnerCount} onChange={(event) => updateField("winnerCount", event.target.value)} readOnly={rulesLocked} aria-disabled={rulesLocked} required />
-              </div>
-              <div>
-                <label className="field-label" htmlFor="timer-duration">Timer duration (minutes)</label>
-                <input
-                  id="timer-duration"
-                  name="timerDurationMinutes"
-                  type="number"
-                  min="0.5"
-                  max="1440"
-                  step="0.5"
-                  className="field"
-                  value={form.timerDurationMinutes}
-                  onChange={(event) => updateField("timerDurationMinutes", event.target.value)}
-                  readOnly={rulesLocked}
-                  aria-disabled={rulesLocked}
-                  required
-                />
-              </div>
-              <div>
-                <label className="field-label" htmlFor="currency">Currency</label>
-                <input id="currency" name="currency" className="field uppercase" value={form.currency} onChange={(event) => updateField("currency", event.target.value.toUpperCase())} readOnly={rulesLocked} aria-disabled={rulesLocked} minLength={3} maxLength={3} required />
-              </div>
-            </div>
-            <p className="text-xs leading-5 text-ink/45">
-              The starting price is the minimum accepted bid. Lower amounts are rejected.
-              The leaderboard uses each participant&apos;s highest bid. The timer never ends bidding automatically.
-            </p>
-            {message && (message.kind === "start"
-              ? auction?.id === message.auctionId && <AuctionStartNotice startsAt={auction.starts_at} status={auction.status} />
-              : <div className={`notice ${message.kind === "error" ? "notice-error" : "notice-success"}`} role="status">{message.text}</div>)}
-            <div className="grid gap-3 border-t border-ink/10 pt-6 sm:flex sm:flex-wrap sm:items-center">
-              <button className="btn-primary w-full sm:w-auto" disabled={saving || contentLocked}>{saving ? "Saving…" : auction ? "Save changes" : "Add to queue"}</button>
-              {auction?.status === "upcoming" && (
-                <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving || !displayedAuction} onClick={() => setConfirmation("start")}>Start this event</button>
-              )}
-              {auction?.status === "active" && (
-                <button type="button" className="btn-danger w-full sm:w-auto" disabled={saving} onClick={() => setConfirmation("end")}>End bidding</button>
-              )}
-            </div>
-          </form>
-        </section>
-
-        <aside className="panel self-start p-4 sm:p-6">
-          <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[.16em] text-ink/45">Selected event</p>
-              <h2 className="mt-1 text-2xl font-semibold tracking-[-.03em]">Bid ranking</h2>
-              <p className="mt-1 text-xs text-ink/45">Highest bid per person, ranked from highest to lowest.</p>
-              {!demo && <p className="mt-1 text-xs text-ink/60" role="status">{connection === "live" ? "Live" : connection === "connecting" ? "Synchronizing…" : "Reconnecting…"}</p>}
-              {auction && (
-                <div className="mt-1 space-y-1 text-xs text-ink/45">
-                  <p>Top {auction.winner_count} distinct {auction.winner_count === 1 ? "bidder wins" : "bidders win"}</p>
-                  <p className="font-semibold text-forest">
-                    Donation total: {formatMoney(selectedDonationTotal?.total_bid_amount ?? 0, auction.currency)} from {selectedDonationTotal?.bid_count ?? 0} winning {(selectedDonationTotal?.bid_count ?? 0) === 1 ? "bid" : "bids"}
-                  </p>
-                </div>
-              )}
-            </div>
-            <button className="text-link min-h-11" onClick={onRefresh}>Refresh</button>
-          </div>
-          {rankedBidders.length && auction ? (
-            <ol className="mt-5 divide-y divide-ink/10" aria-label="Bid ranking">
-              {rankedBidders.map(entry => (
-                <AdminRankRow
-                  key={entry.participant_id}
-                  rank={entry.bidder_rank}
-                  username={entry.username}
-                  amount={entry.amount}
-                  createdAt={entry.created_at}
-                  isWinner={entry.is_winner}
-                  email={participantEmails.get(entry.participant_id) ?? ""}
-                  currency={auction.currency}
-                />
-              ))}
-            </ol>
-          ) : (
-            <div className="mt-5 rounded-xl border border-dashed border-ink/15 p-7 text-center text-sm text-ink/50">No accepted bids for this event yet.</div>
-          )}
-
-          {auction?.status === "ended" && (
-            <div className="mt-7 border-t border-ink/10 pt-6">
-              <div className="flex items-end justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[.16em] text-ink/45">Final result</p>
-                  <h3 className="mt-1 text-lg font-semibold">Winners</h3>
-                </div>
-                {!demo && <a className="text-link text-sm" href="/api/admin/export">CSV export</a>}
-              </div>
-              {selectedWinnerReport.length ? (
-                <ul className="mt-4 divide-y divide-ink/10">
-                  {selectedWinnerReport.map((entry) => (
-                    <li key={entry.participant_id} className="py-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold">#{entry.winner_rank} {entry.username}</p>
-                          <p className="truncate text-xs text-ink/45">{entry.email}</p>
-                          <p className="mt-1 text-xs font-semibold text-forest">{formatMoney(entry.winning_amount, entry.currency)}</p>
-                        </div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-4 text-sm text-ink/50">This event ended without a winning bid.</p>
-              )}
-            </div>
-          )}
-        </aside>
+          </aside>
+        </div>
       </div>
 
       {confirmation && auction && (

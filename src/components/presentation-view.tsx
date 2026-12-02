@@ -65,12 +65,12 @@ export function PresentationView({
     <main className={styles.screen}>
       <Snowfall />
       <header className={styles.header}>
-        <div className={`brand-lockup ${styles.brand}`} aria-label="Roland Berger Christmas Auction">
+        <div className={`brand-lockup ${styles.brand}`} aria-label="Roland Berger Charity Auction">
           <RbLogo />
-          <span>Christmas Auction</span>
+          <span>Charity Auction</span>
           {!showWelcome && <Image
             src={auctionQrCode}
-            alt="QR-Code zur Teilnahme an der Christmas Auction"
+            alt="QR-Code zur Teilnahme an der Charity Auction"
             className={styles.auctionQrCode}
             sizes="(max-width: 600px) 48px, 5vw"
             loading="eager"
@@ -138,7 +138,7 @@ export function PresentationView({
             <p className={styles.welcomeEyebrow}>A little Christmas spirit. A lot of good.</p>
             <h1 id="presentation-welcome-title" className={styles.welcomeTitle}>
               <span>OPS / IND / PXP</span>
-              Christmas <br />Auction
+              Charity <br />Auction
             </h1>
             <p className={styles.welcomeInvitation}>Join our charity auction<br />by scanning the QR code.</p>
             <p className={styles.welcomeInstructions}>Register with your name and email.<br />Get ready to bid for a good cause!</p>
@@ -162,7 +162,7 @@ export function PresentationView({
         </section>
       ) : (
         <div className={styles.emptyScreen} role="status">
-          <p className={styles.eyebrow}>Christmas Auction</p>
+          <p className={styles.eyebrow}>Charity Auction</p>
           <h1>{loading ? "Loading the event…" : error ? "Connecting to the auction…" : "Waiting for the first event"}</h1>
           <p>The current event and leaderboard will appear here automatically.</p>
         </div>

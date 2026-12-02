@@ -13,7 +13,7 @@ export function PresentationEventControl({
 }) {
   const isDisplayed = Boolean(auction && displayedAuction?.id === auction.id);
   return (
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-mist p-4">
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-mist p-3">
       <div className="min-w-0">
         <p className="text-xs font-bold uppercase tracking-[.12em] text-forest">Presentation view</p>
         <p className="mt-1 text-sm font-semibold" role="status">
