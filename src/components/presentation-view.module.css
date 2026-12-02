@@ -157,6 +157,44 @@
 .christmasGifts { position: absolute; right: clamp(12px, 1.2vw, 24px); bottom: 12px; z-index: 2; width: clamp(140px, 11vw, 212px); height: auto; pointer-events: none; }
 .nextEvent { min-width: 0; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 
+.welcome {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 100px);
+  padding: clamp(32px, 5dvh, 80px) clamp(28px, 6vw, 140px);
+  color: #fffdf4;
+  background: radial-gradient(ellipse at 76% 50%, #e9c98212, transparent 58%);
+}
+.welcomeCopy { min-width: 0; }
+.welcomeEyebrow { margin: 0 0 2.5dvh; color: var(--presentation-gold); font-size: clamp(12px, 1.1vw, 24px); font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+.welcomeTitle { margin: 0; font-size: clamp(42px, min(6.5vw, 10dvh), 150px); font-weight: 750; letter-spacing: -.045em; line-height: 1.04; }
+.welcomeTitle > span { display: block; margin-bottom: 2dvh; color: var(--presentation-gold); font-size: .33em; letter-spacing: .08em; line-height: 1.3; }
+.welcomeInvitation { margin: 3dvh 0 0; font-size: clamp(20px, min(2.4vw, 4dvh), 56px); font-weight: 550; line-height: 1.35; }
+.welcomeInstructions { margin: 2dvh 0 0; color: #c6d8d4; font-size: clamp(15px, min(1.4vw, 2.5dvh), 32px); line-height: 1.6; }
+.welcomeQrFrame { position: relative; width: min(100%, 61dvh); justify-self: center; }
+.welcomeQrFrame > .santaHat { --hat-width: clamp(80px, 8vw, 180px); }
+.welcomeQrCard { display: flex; align-items: center; flex-direction: column; border: 2px solid var(--presentation-gold); border-radius: 22px; background: #fff; padding: clamp(16px, 2vw, 48px); box-shadow: 0 24px 80px #020d2040; text-align: center; }
+.welcomeQrLabel { margin: 0 0 12px; color: var(--presentation-green); font-size: clamp(20px, 2vw, 44px); font-weight: 750; letter-spacing: -.02em; }
+.welcomeQrCode { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.welcomeQrHint { margin: 12px 0 0; color: var(--presentation-muted); font-size: clamp(12px, 1.05vw, 24px); line-height: 1.4; }
+
+@media (max-width: 600px) {
+  .welcome { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 28px; padding: 30px 24px 20px; text-align: center; }
+  .welcomeEyebrow { margin-bottom: 12px; font-size: 10px; }
+  .welcomeTitle { font-size: clamp(30px, 5.5dvh, 52px); }
+  .welcomeTitle > span { margin-bottom: 8px; font-size: 14px; }
+  .welcomeTitle > br { display: none; }
+  .welcomeInvitation { margin-top: 12px; font-size: clamp(17px, 2.7dvh, 22px); }
+  .welcomeInstructions { margin-top: 8px; font-size: 12px; }
+  .welcomeQrFrame { width: min(65vw, 36dvh); }
+  .welcomeQrCard { border-radius: 16px; padding: 12px; }
+  .welcomeQrLabel { margin-bottom: 4px; font-size: 19px; }
+  .welcomeQrHint { margin-top: 4px; font-size: 11px; }
+}
+
 .rankRow { padding-block: min(4px, calc(100cqh / var(--leaderboard-rows, 1) * .08)); }
 .rank { height: min(30px, calc(100cqh / var(--leaderboard-rows, 1) * .8)); font-size: min(clamp(18px, 1.2vw, 23px), calc(100cqh / var(--leaderboard-rows, 1) * .6)); }
 .bidder > strong { font-size: min(clamp(18px, 1.25vw, 24px), calc(100cqh / var(--leaderboard-rows, 1) * .6)); }

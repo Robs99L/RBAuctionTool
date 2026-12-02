@@ -14,10 +14,10 @@ import { POST } from "./route";
 
 const auctions = [{ id: "next", status: "upcoming", presentation_selected: true },
   { id: "previous", status: "ended", presentation_selected: false }];
-function request(origin = "https://auction.example") {
+function request(origin = "https://auction.example", action: "present" | "start_auction" = "present") {
   return new Request("https://auction.example/api/admin/auction", {
     method: "POST", headers: { origin, "Content-Type": "application/json" },
-    body: JSON.stringify({ id: "next", action: "present" }),
+    body: JSON.stringify(action === "start_auction" ? { action } : { id: "next", action }),
   });
 }
 beforeEach(() => {
@@ -31,6 +31,19 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("administrator presentation action", () => {
+  it("starts the auction through the server's first-event selection without activating bidding", async () => {
+    mocks.rpc.mockResolvedValue({ data: "next", error: null });
+    const response = await POST(request("https://auction.example", "start_auction"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ auction: auctions[0], auctions });
+    expect(mocks.rpc.mock.calls).toEqual([["start_auction_presentation"]]);
+  });
+  it("requires administrator authorization and the same origin to start the auction", async () => {
+    expect((await POST(request("https://untrusted.example", "start_auction"))).status).toBe(403);
+    mocks.authorized.mockResolvedValue(false);
+    expect((await POST(request("https://auction.example", "start_auction"))).status).toBe(401);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
   it("uses only the presentation RPC and returns the authoritative queue", async () => {
     const response = await POST(request());
     expect(response.status).toBe(200);

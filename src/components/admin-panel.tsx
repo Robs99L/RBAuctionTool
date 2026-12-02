@@ -531,6 +531,27 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
     }
   }
 
+  async function startAuction() {
+    if (saving || selectPresentationAuction(auctions)) return;
+    setSaving(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/admin/auction", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "start_auction" }),
+      });
+      const data = (await response.json()) as { auction?: Auction; error?: string };
+      if (!response.ok) throw new Error(data.error ?? "Could not start the auction.");
+      await load(data.auction?.id);
+      setMessage({ kind: "success", text: "Auction started. The first event is on screen. Choose Start this event when ready to open bidding." });
+    } catch (error) {
+      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Could not start the auction." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function queueAction(action: "move_up" | "move_down" | "duplicate") {
     if (!auction || saving) return;
     const isMove = action === "move_up" || action === "move_down";
@@ -655,6 +676,7 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
       onSave={save}
       onStatusChange={(action) => void changeStatus(action)}
       onPresent={() => void showInPresentation()}
+      onStartAuction={() => void startAuction()}
       onQueueAction={(action) => void queueAction(action)}
       onDelete={() => void deleteAuction()}
       onImport={(file) => void importEvents(file)}
@@ -952,6 +974,17 @@ function DemoAuctionEditor() {
         })) });
         setMessage({ kind: "success", text: "Presentation updated. Bidding remains closed until you start the event." });
       }}
+      onStartAuction={() => {
+        if (selectPresentationAuction(demoState.auctions)) return;
+        const first = orderAuctions(demoState.auctions).find(item => item.status === "upcoming");
+        if (!first) return;
+        commitState({ ...demoState, auctions: demoState.auctions.map(item => ({
+          ...item, presentation_selected: item.id === first.id,
+        })) });
+        setSelectedId(first.id);
+        setForm(formFromAuction(first));
+        setMessage({ kind: "success", text: "Auction started. The first event is on screen. Choose Start this event when ready to open bidding." });
+      }}
       onQueueAction={queueAction}
       onDelete={deleteAuction}
       onRefresh={() => load(selectedId ?? undefined)}
@@ -977,6 +1010,7 @@ function AuctionManagerView({
   onSave,
   onStatusChange,
   onPresent,
+  onStartAuction,
   onQueueAction,
   onDelete,
   onImport,
@@ -1001,6 +1035,7 @@ function AuctionManagerView({
   onSave: (event: FormEvent<HTMLFormElement>) => void;
   onStatusChange: (action: "start" | "end") => void;
   onPresent: () => void;
+  onStartAuction: () => void;
   onQueueAction: (action: "move_up" | "move_down" | "duplicate") => void;
   onDelete: () => void;
   onImport?: (file: File) => void;
@@ -1097,9 +1132,11 @@ function AuctionManagerView({
         <PresentationEventControl
           auction={auction}
           displayedAuction={displayedAuction}
+          firstAuction={auctions.find(item => item.status === "upcoming") ?? null}
           hasActiveAuction={hasActiveAuction}
           saving={saving}
           onShow={onPresent}
+          onStartAuction={onStartAuction}
         />
         {auctions.length ? (
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1258,7 +1295,7 @@ function AuctionManagerView({
             <div className="grid gap-3 border-t border-ink/10 pt-6 sm:flex sm:flex-wrap sm:items-center">
               <button className="btn-primary w-full sm:w-auto" disabled={saving || contentLocked}>{saving ? "Saving…" : auction ? "Save changes" : "Add to queue"}</button>
               {auction?.status === "upcoming" && (
-                <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving} onClick={() => setConfirmation("start")}>Start this event</button>
+                <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving || !displayedAuction} onClick={() => setConfirmation("start")}>Start this event</button>
               )}
               {auction?.status === "active" && (
                 <button type="button" className="btn-danger w-full sm:w-auto" disabled={saving} onClick={() => setConfirmation("end")}>End bidding</button>

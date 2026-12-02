@@ -297,20 +297,27 @@ export async function POST(request: Request) {
   if (!(await isAdminRequest())) return unauthorized();
   const body = (await request.json().catch(() => null)) as {
     id?: string;
-    action?: "start" | "end" | "present" | "move_up" | "move_down" | "duplicate" | "payment";
+    action?: "start_auction" | "start" | "end" | "present" | "move_up" | "move_down" | "duplicate" | "payment";
     participantId?: string;
     paymentStatus?: "pending" | "paid" | "waived";
   } | null;
   if (
-    !body?.id ||
-    !["start", "end", "present", "move_up", "move_down", "duplicate", "payment"].includes(body.action ?? "")
+    !body || (body.action !== "start_auction" && !body.id) ||
+    !["start_auction", "start", "end", "present", "move_up", "move_down", "duplicate", "payment"].includes(body.action ?? "")
   ) {
     return noStoreJson({ error: "A valid auction action is required." }, { status: 400 });
   }
 
   try {
     const client = getSupabaseAdminClient();
-    if (body.action === "start") {
+    if (body.action === "start_auction") {
+      const { data: firstId, error: startError } = await client.rpc("start_auction_presentation");
+      if (startError) throw startError;
+      const { data: auctions, error: queueError } = await client
+        .from("auctions").select("*").order("sort_order", { ascending: true });
+      if (queueError) throw queueError;
+      return noStoreJson({ auction: auctions.find(item => item.id === firstId) ?? null, auctions });
+    } else if (body.action === "start") {
       const { error: activationError } = await client.rpc("activate_auction", {
         p_auction_id: body.id,
       });

@@ -9,11 +9,28 @@ const ended = { id: "previous", title: "Previous event", status: "ended" } as Au
 
 function markup(auction: Auction | null, displayedAuction: Auction | null, hasActiveAuction = false, saving = false) {
   return renderToStaticMarkup(createElement(PresentationEventControl, {
-    auction, displayedAuction, hasActiveAuction, saving, onShow: () => {},
+    auction, displayedAuction, firstAuction: upcoming, hasActiveAuction, saving, onShow: () => {}, onStartAuction: () => {},
   }));
 }
 
 describe("admin presentation control", () => {
+  it("starts the auction from the welcome screen before opening event bidding", () => {
+    const html = markup(upcoming, null);
+    expect(html).toContain("Welcome &amp; registration QR code");
+    expect(html).toContain("Start auction");
+    expect(html).toContain("first event: Next event");
+    expect(html).toContain("start that event separately");
+    expect(html).not.toContain("Show in presentation");
+    expect(html).not.toContain("disabled");
+  });
+  it("requires a queued event to start the auction", () => {
+    const html = renderToStaticMarkup(createElement(PresentationEventControl, {
+      auction: null, displayedAuction: null, firstAuction: null, hasActiveAuction: false,
+      saving: false, onShow: () => {}, onStartAuction: () => {},
+    }));
+    expect(html).toContain("Add an event");
+    expect(html).toContain("disabled");
+  });
   it("offers the selected upcoming event without starting bidding", () => {
     const html = markup(upcoming, ended);
     expect(html).toContain("On screen: Previous event");

@@ -56,6 +56,7 @@ export function PresentationView({
 
   const winners = leaderboard.filter(entry => entry.is_winner);
   const visibleEntries = leaderboard.slice(0, Math.max(10, auction?.winner_count ?? 10));
+  const showWelcome = !auction && !loading && !error;
   const eventImage = auction?.image_url ? (
     <PresentationEventImage key={auction.image_url} src={auction.image_url} title={auction.title} />
   ) : null;
@@ -67,14 +68,14 @@ export function PresentationView({
         <div className={`brand-lockup ${styles.brand}`} aria-label="Roland Berger Christmas Auction">
           <RbLogo />
           <span>Christmas Auction</span>
-          <Image
+          {!showWelcome && <Image
             src={auctionQrCode}
             alt="QR-Code zur Teilnahme an der Christmas Auction"
             className={styles.auctionQrCode}
             sizes="(max-width: 600px) 48px, 5vw"
             loading="eager"
             unoptimized
-          />
+          />}
         </div>
         <div className={styles.controls}>
           <OnlineCount demo={demo} className={styles.onlineCount} />
@@ -131,6 +132,34 @@ export function PresentationView({
             </section>
           </div>
         </div>
+      ) : showWelcome ? (
+        <section className={styles.welcome} aria-labelledby="presentation-welcome-title">
+          <div className={styles.welcomeCopy}>
+            <p className={styles.welcomeEyebrow}>A little Christmas spirit. A lot of good.</p>
+            <h1 id="presentation-welcome-title" className={styles.welcomeTitle}>
+              <span>OPS / IND / PXP</span>
+              Christmas <br />Auction
+            </h1>
+            <p className={styles.welcomeInvitation}>Join our charity auction<br />by scanning the QR code.</p>
+            <p className={styles.welcomeInstructions}>Register with your name and email.<br />Get ready to bid for a good cause!</p>
+          </div>
+          <div className={styles.welcomeQrFrame}>
+            <SantaHat />
+            <div className={styles.welcomeQrCard}>
+              <p className={styles.welcomeQrLabel}>Scan to join</p>
+              <Image
+                src={auctionQrCode}
+                alt="Scan this QR code to open the participant registration page"
+                className={styles.welcomeQrCode}
+                sizes="(max-width: 600px) 65vw, 38vw"
+                loading="eager"
+                decoding="sync"
+                unoptimized
+              />
+              <p className={styles.welcomeQrHint}>Your phone is your bidding paddle.</p>
+            </div>
+          </div>
+        </section>
       ) : (
         <div className={styles.emptyScreen} role="status">
           <p className={styles.eyebrow}>Christmas Auction</p>
@@ -141,7 +170,8 @@ export function PresentationView({
 
       <footer className={styles.footer}>
         <ChristmasGifts />
-        <span>{auction?.status === "ended" ? "Final results" : "Leaderboard updates automatically"}</span>
+        <span>{showWelcome ? "Make a difference this Christmas" : auction?.status === "ended" ? "Final results" : "Leaderboard updates automatically"}</span>
+        {showWelcome && <span className={styles.nextEvent}>We’ll begin shortly</span>}
         {nextEventName && <span className={styles.nextEvent}>Next event: <strong>{nextEventName}</strong></span>}
       </footer>
     </main>

@@ -89,5 +89,11 @@ export function publicAdminError(error: unknown, fallback: string) {
   if (message.includes("End bidding before choosing another presentation event.")) {
     return "End bidding before choosing another presentation event.";
   }
+  if (message.includes("Add an event before starting the auction.")) {
+    return "Add an event before starting the auction.";
+  }
+  if (message.includes("The auction has already started.")) {
+    return "The auction has already started. Refresh to see the current event.";
+  }
   return fallback;
 }

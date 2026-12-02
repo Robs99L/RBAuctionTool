@@ -127,6 +127,15 @@ describe("auction queue", () => {
     expect(selectPresentationAuction(auctions)?.id).toBe("live");
   });
 
+  it("keeps presentation on the welcome screen while participants can register for the first event", () => {
+    const auctions = [lot("later", 2, "upcoming"), lot("first", 1, "upcoming")];
+    expect(selectPresentationAuction(auctions)).toBeNull();
+    expect(selectParticipantAuction(auctions)?.id).toBe("first");
+    expect(selectCurrentAuction(auctions)?.id).toBe("first");
+    const started = auctions.map(auction => ({ ...auction, presentation_selected: auction.id === "first" }));
+    expect(selectPresentationAuction(started)).toMatchObject({ id: "first", status: "upcoming", starts_at: null });
+  });
+
   it("retains the displayed result even when a later event already ended", () => {
     const auctions = [{ ...lot("displayed", 1, "ended"), presentation_selected: true }, lot("later", 2, "ended")];
     expect(selectPresentationAuction(auctions)?.id).toBe("displayed");

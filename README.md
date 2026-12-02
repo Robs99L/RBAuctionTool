@@ -21,6 +21,7 @@ A responsive live-auction application built with Next.js, TypeScript, Tailwind C
 - Setup, loading, empty, error, reconnection, upcoming, active, and ended states
 - Responsive participant and administrator interfaces
 - Public `/presentation` screen, opened from administration in a new tab, with fullscreen support, the current event, synchronized timer, and the top 10 bidders or all winning places when more than 10 can win; bid amounts appear in the leaderboard after the event ends
+- Christmas welcome slide with a large participant-registration QR code, followed by separate auction and event starts
 - Administrator selection of the event displayed between bidding rounds, including a preview before starting the 15-second countdown
 - Live online-browser count in administration and presentation, including unregistered visitors and counting multiple tabs of the same browser once
 - Animated snowfall on participant registration/rejoin and presentation pages, hidden when reduced motion is enabled and never intercepting clicks
@@ -52,11 +53,19 @@ To connect Supabase later, copy `.env.example` to `.env.local` (`Copy-Item .env.
 
 ## Presentation event selection
 
-When no event is active, select a saved event in the admin queue and choose **Show in presentation**. The presentation changes to that event on every connected display, including after reloading. This does not start bidding or its timer. The admin queue marks the displayed event with **On presentation**. Unsaved form changes are not published by this action.
+Before the auction starts, `/presentation` shows a Christmas welcome slide headed **OPS / IND / PXP Christmas Auction**, with a large copy of the existing `AuctionQRCode.png`. The QR link leads to participant registration, which remains available before any event opens for bidding. The welcome slide stays visible after reloading.
+
+Choose **Start auction** in administration to show the first saved event in queue order. This selects that event in administration too, and leaves its status `upcoming`, its timer stopped, and bidding closed. The first event is chosen on the server using the saved queue order, regardless of which event the administrator was editing. Then choose **Start this event** to begin its 15-second countdown and open bidding. The event-start button is disabled while the welcome slide is displayed.
+
+Between rounds, select a saved event in the admin queue and choose **Show in presentation**. The presentation changes to that event on every connected display, including after reloading. This does not start bidding or its timer. The admin queue marks the displayed event with **On presentation**. Unsaved form changes are not published by this action.
 
 Choose **Start this event** when ready. Presentation automatically follows the active event and shows the existing 15-second countdown. Presentation selection is disabled for the entire active round, including the countdown. Ending bidding keeps that event's final result on screen until another event is shown. Participants retain their personal final result until the next event actually starts.
 
 Before deploying this feature, apply [20261201211907_select_presentation_auction.sql](supabase/migrations/20261201211907_select_presentation_auction.sql) after the earlier migrations. It adds a single shared selection, a server-only selection RPC, and automatic selection on event start. The existing auctions Realtime publication and recovery polling distribute it; no additional channel or environment variable is needed. The local demo supports the same workflow across tabs of one browser.
+
+Also apply [20261202093015_start_auction_presentation.sql](supabase/migrations/20261202093015_start_auction_presentation.sql) before deploying the welcome/start workflow. It adds the server-only auction-start RPC and removes the earlier migration's initial presentation selection only when every event is still upcoming with no start/end timestamps. Active events and existing results keep their selection. Repeated auction starts are rejected. This migration has been verified locally in PostgreSQL and has not been applied to the hosted project.
+
+The browser check in `scripts/qa-presentation-welcome.mjs` verifies welcome/reload behavior, QR image loading, registration availability, the two separate starts, and layout at 720p, Full HD, 4K and 390×844. It uses an isolated local demo server and headless Chromium, with the same `QA_ORIGIN`, `QA_DEBUG_ORIGIN` and `QA_ADMIN_SECRET` inputs as `qa-presentation-selection.mjs`; it does not change hosted auction data.
 
 ## Supabase setup
 

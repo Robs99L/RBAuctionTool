@@ -163,7 +163,7 @@ export function AuctionApp({ presentation = false }: { presentation?: boolean })
   const snapshotReadyAuctionIdRef = useRef<string | null>(null);
   const { leaderboard, participantCount } = liveState;
   const auctionId = auction?.id;
-  const shouldObserveLiveAuction = presentation || Boolean(participant) || auction?.status === "ended";
+  const shouldObserveLiveAuction = Boolean(auction) && (presentation || Boolean(participant) || auction?.status === "ended");
   const viewConnection = connection === "live" && shouldObserveLiveAuction && synchronizedAuctionId !== auctionId
     ? "connecting" : connection;
   const shouldObserveLiveAuctionRef = useRef(shouldObserveLiveAuction);
@@ -178,7 +178,7 @@ export function AuctionApp({ presentation = false }: { presentation?: boolean })
 
   const markSynchronized = useCallback(() => {
     if (queueConnectedRef.current && queueSnapshotReadyRef.current && (
-      !shouldObserveLiveAuctionRef.current ||
+      !auctionRef.current || !shouldObserveLiveAuctionRef.current ||
       (auctionConnectedRef.current && snapshotReadyAuctionIdRef.current === auctionRef.current?.id)
     )) setConnection("live");
   }, []);
@@ -327,12 +327,13 @@ export function AuctionApp({ presentation = false }: { presentation?: boolean })
       if (auctionRef.current?.id === previousAuctionId && shouldObserveLiveAuctionRef.current) {
         await refreshDashboard();
       }
+      markSynchronized();
     })().finally(() => {
       if (recoveryRequestRef.current === request) recoveryRequestRef.current = null;
     });
     recoveryRequestRef.current = request;
     return request;
-  }, [loadCurrentAuction, refreshDashboard]);
+  }, [loadCurrentAuction, markSynchronized, refreshDashboard]);
 
   const handleLiveEvent = useCallback((event: LiveAuctionEvent) => {
     const currentAuction = auctionRef.current;
