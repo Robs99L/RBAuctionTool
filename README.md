@@ -53,7 +53,7 @@ To connect Supabase later, copy `.env.example` to `.env.local` (`Copy-Item .env.
 
 ## Presentation event selection
 
-Before the auction starts, `/presentation` shows a Christmas welcome slide headed **OPS / IND / PXP Charity Auction**, with a large copy of the existing `AuctionQRCode.png`. The QR link leads to participant registration, which remains available before any event opens for bidding. The welcome slide stays visible after reloading.
+Before the auction starts, `/presentation` shows a Christmas welcome slide headed **OPS / IND / PXP Charity Auction**, with a large copy of `AuctionTool.jpg`. The QR link leads to participant registration, which remains available before any event opens for bidding. The welcome slide stays visible after reloading.
 
 Choose **Start auction** in administration to show the first saved event in queue order. This selects that event in administration too, and leaves its status `upcoming`, its timer stopped, and bidding closed. The first event is chosen on the server using the saved queue order, regardless of which event the administrator was editing. Then choose **Start this event** to begin its 15-second countdown and open bidding. The event-start button is disabled while the welcome slide is displayed.
 

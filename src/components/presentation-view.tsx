@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useId, useState, type CSSProperties } from "react";
 
-import auctionQrCode from "../../AuctionQRCode.png";
+import auctionQrCode from "../../AuctionTool.jpg";
 import { AuctionTimer } from "@/components/auction-timer";
 import { OnlineCount } from "@/components/online-count";
 import { RbLogo } from "@/components/rb-logo";
