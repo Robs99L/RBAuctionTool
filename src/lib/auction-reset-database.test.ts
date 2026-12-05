@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestAuctionDatabase } from "./test-auction-database";
@@ -58,6 +59,46 @@ describe("complete auction reset in PostgreSQL", () => {
     expect((await db.query("select * from cron.job")).rows.length).toBeGreaterThan(0);
   });
 
+  it("installs repeatedly without the optional Broadcast outbox and preserves data until confirmed", async () => {
+    await db.exec(`drop function public.reset_auction_data(text);
+      drop trigger bids_enqueue_live_event on public.bids;
+      drop trigger participants_enqueue_live_event on public.participants;
+      drop table private.auction_live_outbox;`);
+    const migration = await readFile(new URL("../../supabase/migrations/20261202180422_reset_auction_data.sql", import.meta.url), "utf8");
+    await db.exec(migration);
+    await db.exec(migration);
+    expect((await db.query<{ events: number; bids: number }>(`select
+      (select count(*)::int from public.auctions) as events,
+      (select count(*)::int from public.bids) as bids`)).rows[0]).toEqual({ events: 3, bids: 2 });
+
+    await db.exec("set local role service_role");
+    expect(await reset()).toMatchObject({ deletedEventCount: 3, deletedParticipantCount: 2,
+      deletedBidCount: 2, deletedWinnerCount: 1 });
+    await db.exec("set local role postgres");
+    expect((await db.query("select id from public.auctions")).rows).toHaveLength(0);
+    expect((await db.query("select id from auth.users")).rows).toHaveLength(1);
+  });
+
+  it.each([false, true])("reports the reset diagnostic and restores all data when database failure is %s", async failDeletion => {
+    if (failDeletion) {
+      await db.exec(`create function public.fail_reset_diagnostic() returns trigger language plpgsql as $$
+        begin raise exception 'Diagnostic deletion failure'; end; $$;
+        create trigger fail_reset_diagnostic before delete on public.auctions
+          for each row execute function public.fail_reset_diagnostic();`);
+    }
+    const before = await contentCounts();
+    const auditBefore = (await db.query("select * from private.auction_audit_log")).rows;
+    const diagnostic = await readFile(new URL("../../supabase/check_reset_without_changes.sql", import.meta.url), "utf8");
+    await db.exec("savepoint reset_diagnostic");
+    await expect(db.exec(diagnostic)).rejects.toThrow(failDeletion
+      ? "Reset-Pruefung [P0001]: Diagnostic deletion failure"
+      : "Reset-Pruefung erfolgreich");
+    await db.exec("rollback to savepoint reset_diagnostic; release savepoint reset_diagnostic");
+    expect(await contentCounts()).toEqual(before);
+    expect((await db.query("select * from private.auction_audit_log")).rows).toEqual(auditBefore);
+    expect((await db.query<{ role: string }>("select current_user as role")).rows[0].role).toBe("postgres");
+  });
+
   it.each(["", "reset", "DELETE", null])("rejects confirmation %s without changing any data", async confirmation => {
     const before = await contentCounts();
     await db.exec("savepoint rejected_reset");
@@ -87,7 +128,10 @@ describe("complete auction reset in PostgreSQL", () => {
 
   it("can be repeated on an empty database and leaves a usable queue for a new auction", async () => {
     await reset();
+    await db.query(`insert into private.auction_live_outbox (event)
+      values (jsonb_build_object('kind', 'bid', 'record', jsonb_build_object('auction_id', $1::text)))`, [eventIds[0]]);
     expect(await reset()).toEqual({ deletedEventCount: 0, deletedParticipantCount: 0, deletedBidCount: 0, deletedWinnerCount: 0, imageUrls: [] });
+    expect((await contentCounts()).outbox).toBe(0);
     const next = (await db.query<{ id: string }>("insert into public.auctions (title, starting_price) values ('New auction', 0) returning id")).rows[0];
     await db.exec("set local role service_role");
     expect((await db.query<{ id: string }>("select public.start_auction_presentation() as id")).rows[0].id).toBe(next.id);
