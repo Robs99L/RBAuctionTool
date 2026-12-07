@@ -120,9 +120,7 @@ export async function createAuctionImportTemplate() {
     title: "Dinner für zwei",
     description: "Beispielbeschreibung – diese Zeile nicht in das Events-Blatt kopieren, wenn sie nicht importiert werden soll.",
     imageUrl: "https://example.com/event-image.jpg",
-    startingPrice: 0,
-    minimumIncrement: 5,
-    maximumDifference: 50,
+    startingPrice: 20,
     winnerCount: 1,
     timerDurationMinutes: 2,
     currency: "EUR",
@@ -139,16 +137,19 @@ export async function createAuctionImportTemplate() {
     ["Eventname", "Ja", "1–120 Zeichen."],
     ["Beschreibung", "Nein", "Maximal 4.000 Zeichen."],
     ["Bild-URL", "Nein", "Öffentlich erreichbare HTTPS-URL, maximal 2.000 Zeichen. Eingebettete Bilder werden nicht importiert."],
-    ["Startpreis", "Nein", "Orientierungspreis, keine Gebotsuntergrenze. 0 oder höher, maximal zwei Nachkommastellen. Standard: 0."],
+    ["Startpreis", "Nein", "Mindestbetrag für Gebote. 0 oder höher, maximal zwei Nachkommastellen. Standard: 0. Auch bei Startpreis 0 müssen Gebote positiv sein."],
     ["Mindestschritt", "Nein", "Altes Feld ohne Wirkung auf Gebote; leer lassen. Für bestehende Vorlagen weiterhin größer als 0, maximal zwei Nachkommastellen. Standard: 1."],
     ["Max. Erhöhung", "Nein", "Altes Feld ohne Wirkung auf Gebote; leer lassen. Bestehende Werte müssen weiterhin mindestens so hoch wie der Mindestschritt sein."],
-    ["Gebote", "–", "Jeder positive Betrag mit bis zu zwei Nachkommastellen wird gespeichert, auch unter dem Startpreis oder dem höchsten Gebot. Für die Rangliste zählt das höchste Gebot je Person."],
+    ["Gebote", "–", "Gebote müssen positiv, mindestens so hoch wie der Startpreis und auf maximal zwei Nachkommastellen begrenzt sein. Niedrigere oder gleiche Beträge als das höchste oder das bisherige eigene Gebot sind erlaubt. Jedes akzeptierte Gebot wird gespeichert; für die Rangliste zählt das höchste Gebot je Person."],
     ["Anzahl Gewinner", "Nein", "Ganze Zahl von 1 bis 1.000. Standard: 1."],
     ["Timer (Minuten)", "Nein", "0,5 bis 1.440 Minuten. Standard: 2."],
     ["Währung", "Nein", "Dreistelliger ISO-Code, z. B. EUR. Standard: EUR."],
     ["Zeilenreihenfolge", "–", "Die Events werden in derselben Reihenfolge am Ende der bestehenden Queue ergänzt."],
     ["Status", "–", "Alle importierten Events werden als upcoming angelegt."],
-  ].forEach((row) => guide.addRow(row));
+  ].forEach((values) => {
+    const row = guide.addRow(values);
+    row.height = Math.max(30, Math.ceil(values[2].length / 70) * 15);
+  });
   guide.getColumn(3).alignment = { wrapText: true, vertical: "top" };
 
   return workbook.xlsx.writeBuffer();
