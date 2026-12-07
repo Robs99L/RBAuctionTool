@@ -1,0 +1,115 @@
+{
+  "checkedAt": "2026-12-07T08:14:26.484Z",
+  "status": 200,
+  "productionOnly": true,
+  "advisories": [
+    {
+      "name": "glob",
+      "list": [
+        {
+          "id": 1251594,
+          "title": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+          "severity": "moderate",
+          "vulnerableVersions": "<=14.0.5",
+          "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+          "cwe": [
+            "CWE-20",
+            "CWE-693"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "next",
+      "list": [
+        {
+          "id": 1247486,
+          "title": "Next.js: Information disclosure across root params when a 'use cache' function is called through unstable_cache()",
+          "severity": "moderate",
+          "vulnerableVersions": ">=16.3.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-mfr8-8qww-v76h",
+          "cwe": [
+            "CWE-362"
+          ]
+        },
+        {
+          "id": 1247712,
+          "title": "Next.js: Cache leak across root param values in nested 'use cache' functions via delayed inner stream metadata",
+          "severity": "moderate",
+          "vulnerableVersions": ">=16.2.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-vc7v-qv4w-wrv8",
+          "cwe": [
+            "CWE-362"
+          ]
+        },
+        {
+          "id": 1248078,
+          "title": "Next.js: SVG rejection bypass in the image optimization",
+          "severity": "moderate",
+          "vulnerableVersions": ">=16.0.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-7qx7-33qx-rqx2",
+          "cwe": [
+            "CWE-1287"
+          ]
+        },
+        {
+          "id": 1248080,
+          "title": "Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes",
+          "severity": "moderate",
+          "vulnerableVersions": ">=16.0.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-f3mh-rxg3-f5g2",
+          "cwe": [
+            "CWE-200",
+            "CWE-201"
+          ]
+        },
+        {
+          "id": 1248083,
+          "title": "Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses",
+          "severity": "moderate",
+          "vulnerableVersions": ">=16.0.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-pc58-hwjq-p385",
+          "cwe": [
+            "CWE-444"
+          ]
+        },
+        {
+          "id": 1248084,
+          "title": "Next.js: Cross-user cache disclosure and poisoning in Next.js use cache with binary arguments",
+          "severity": "moderate",
+          "vulnerableVersions": ">=16.0.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-rhh4-g77r-r9qj",
+          "cwe": [
+            "CWE-694"
+          ]
+        },
+        {
+          "id": 1248085,
+          "title": "Next.js: Cache poisoning of shared fallback shells in Cache Components via request-supplied placeholder route params",
+          "severity": "moderate",
+          "vulnerableVersions": ">=16.4.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-vvgp-ww4w-46vf",
+          "cwe": [
+            "CWE-349"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "uuid",
+      "list": [
+        {
+          "id": 1119441,
+          "title": "uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided",
+          "severity": "moderate",
+          "vulnerableVersions": "<11.1.1",
+          "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq",
+          "cwe": [
+            "CWE-787",
+            "CWE-1285"
+          ]
+        }
+      ]
+    }
+  ]
+}

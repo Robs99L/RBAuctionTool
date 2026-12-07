@@ -1,0 +1,127 @@
+{
+  "checkedAt": "2026-12-07T08:11:09.264Z",
+  "checks": [
+    {
+      "check": "Auth settings",
+      "anonymousEnabled": true,
+      "status": 200
+    },
+    {
+      "check": "Required RPCs",
+      "status": 200,
+      "rpcs": [
+        {
+          "name": "reset_auction_data",
+          "present": true
+        },
+        {
+          "name": "start_auction_presentation",
+          "present": true
+        },
+        {
+          "name": "activate_auction",
+          "present": true
+        },
+        {
+          "name": "end_auction",
+          "present": true
+        },
+        {
+          "name": "set_presentation_auction",
+          "present": true
+        },
+        {
+          "name": "join_auction_with_contact",
+          "present": true
+        },
+        {
+          "name": "get_my_participant_with_contact",
+          "present": true
+        },
+        {
+          "name": "get_my_auction_identity_with_contact",
+          "present": true
+        },
+        {
+          "name": "place_bid",
+          "present": true
+        },
+        {
+          "name": "get_auction_dashboard",
+          "present": true
+        },
+        {
+          "name": "get_auction_donation_totals",
+          "present": true
+        },
+        {
+          "name": "get_auction_winner_report",
+          "present": true
+        },
+        {
+          "name": "consume_admin_login_attempt",
+          "present": true
+        },
+        {
+          "name": "delete_upcoming_auction",
+          "present": true
+        },
+        {
+          "name": "reorder_auction",
+          "present": true
+        },
+        {
+          "name": "duplicate_auction",
+          "present": true
+        }
+      ]
+    },
+    {
+      "check": "Reset confirmation without changes",
+      "code": "P0001",
+      "message": "Type RESET to confirm deleting all auction data."
+    },
+    {
+      "check": "Public RPC blocked",
+      "name": "reset_auction_data",
+      "status": 401,
+      "code": "42501",
+      "returnedData": false
+    },
+    {
+      "check": "Public RPC blocked",
+      "name": "get_auction_winner_report",
+      "status": 401,
+      "code": "42501",
+      "returnedData": false
+    },
+    {
+      "check": "Public RPC blocked",
+      "name": "get_auction_donation_totals",
+      "status": 401,
+      "code": "42501",
+      "returnedData": false
+    },
+    {
+      "check": "Public table read",
+      "table": "participants",
+      "status": 401,
+      "code": "42501",
+      "columns": []
+    },
+    {
+      "check": "Public table read",
+      "table": "bids",
+      "status": 200,
+      "columns": [],
+      "rowCount": 0
+    },
+    {
+      "check": "Public table read",
+      "table": "auction_winners",
+      "status": 401,
+      "code": "42501",
+      "columns": []
+    }
+  ]
+}

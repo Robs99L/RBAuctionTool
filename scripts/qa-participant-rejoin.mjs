@@ -7,8 +7,9 @@ const debugOrigin = process.env.QA_DEBUG_ORIGIN || "http://localhost:9230";
 assert(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin));
 assert(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(debugOrigin));
 const env = await readFile(new URL("../.env.local", import.meta.url), "utf8");
-const supabaseUrl = env.match(/^NEXT_PUBLIC_SUPABASE_URL=["']?([^\s"']+)/m)?.[1];
+const supabaseUrl = process.env.QA_SUPABASE_URL ?? env.match(/^NEXT_PUBLIC_SUPABASE_URL=["']?([^\s"']+)/m)?.[1];
 assert(supabaseUrl);
+if (process.env.QA_SUPABASE_URL) assert(new URL(supabaseUrl).hostname.endsWith(".invalid"), "Use a reserved .invalid fixture host");
 const storageKey = `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`;
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 class CDP {

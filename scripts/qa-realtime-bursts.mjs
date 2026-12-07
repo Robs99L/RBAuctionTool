@@ -12,8 +12,9 @@ const batchedRealtime = process.env.QA_BATCHED_REALTIME === "true";
 if (!/^[a-z0-9-]+$/.test(resultName)) throw new Error("QA result name must contain lowercase letters, numbers or hyphens");
 if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) throw new Error("QA requires a local server");
 const env = await readFile(new URL("../.env.local", import.meta.url), "utf8");
-const supabaseUrl = env.match(/^NEXT_PUBLIC_SUPABASE_URL=["']?([^\s"']+)/m)?.[1];
+const supabaseUrl = process.env.QA_SUPABASE_URL ?? env.match(/^NEXT_PUBLIC_SUPABASE_URL=["']?([^\s"']+)/m)?.[1];
 assert(supabaseUrl, "Supabase public URL required to intercept its requests");
+if (process.env.QA_SUPABASE_URL) assert(new URL(supabaseUrl).hostname.endsWith(".invalid"), "Use a reserved .invalid fixture host");
 const storageKey = `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`;
 const adminSecret = process.env.QA_ADMIN_SECRET ?? env.match(/^ADMIN_SECRET=["']?([^\r\n"']+)/m)?.[1];
 assert(adminSecret && adminSecret.length >= 16, "A local ADMIN_SECRET matching the test server is required for protected presentation access");
@@ -105,7 +106,7 @@ function installFixtures(config) {
     static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; static CLOSED = 3;
     constructor(url, protocols) {
       super();
-      if (!String(url).includes("supabase.co")) return new realSocket(url, protocols);
+      if (new URL(url).hostname !== config.supabaseHost) return new realSocket(url, protocols);
       this.url = url; this.readyState = 0; this.channels = new Map(); sockets.push(this);
       setTimeout(() => { this.readyState = 1; this.emit("open", new Event("open")); }, 0);
     }
@@ -218,8 +219,8 @@ async function createPage(name, path, person) {
   await page.call("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   await page.call("Emulation.setLocaleOverride", { locale: "en-US" });
   page.on("Runtime.exceptionThrown", event => failures.push({ view: name, error: event.exceptionDetails.text, description: event.exceptionDetails.exception?.description }));
-  await page.call("Page.addScriptToEvaluateOnNewDocument", { source: `(${installFixtures})(${JSON.stringify({ person, storageKey, batchedRealtime })})` });
-  await page.call("Fetch.enable", { patterns: [{ urlPattern: "*supabase.co*" }, { urlPattern: `${origin}/api/admin/*` }] });
+  await page.call("Page.addScriptToEvaluateOnNewDocument", { source: `(${installFixtures})(${JSON.stringify({ person, storageKey, batchedRealtime, supabaseHost: new URL(supabaseUrl).hostname })})` });
+  await page.call("Fetch.enable", { patterns: [{ urlPattern: `${supabaseUrl}/*` }, { urlPattern: `${origin}/api/admin/*` }] });
   page.on("Fetch.requestPaused", async ({ requestId, request }) => {
     try {
       const url = new URL(request.url);
@@ -524,10 +525,12 @@ try {
   const visitor = await createPage("visitor", "/");
   await waitFor(async () => await visitor.evaluate("Boolean(localStorage.getItem('rb-auction-online-browser'))"), "unregistered visitor tracks presence");
   const visitorKey = await visitor.evaluate("localStorage.getItem('rb-auction-online-browser')");
-  assert(await visitor.evaluate(`localStorage.getItem(${JSON.stringify(storageKey)})===null`));
+  assert.equal(await visitor.evaluate(`localStorage.getItem(${JSON.stringify(storageKey)})===null`), !batchedRealtime);
   await publishPresence([...presenceKeys, visitorKey]);
   await waitFor(() => countersAgree(5), "unregistered visitor included in both counters");
-  results.push({ scenario: "An unregistered visitor without an Auth session also contributes to the online total", passed: true });
+  results.push({ scenario: batchedRealtime
+    ? "An unregistered visitor with the anonymous Broadcast session also contributes to the online total"
+    : "An unregistered visitor without an Auth session also contributes to the online total", passed: true });
   await capturePresentation("online-mobile", 375, 667);
   assert.equal(failures.length, 0, JSON.stringify(failures));
 } catch (error) {

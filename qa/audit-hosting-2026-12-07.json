@@ -1,0 +1,93 @@
+{
+  "checkedAt": "2026-12-07T08:11:57.176Z",
+  "authSettings": {
+    "status": 200,
+    "settings": {
+      "external": {
+        "anonymous_users": true,
+        "apple": false,
+        "azure": false,
+        "bitbucket": false,
+        "discord": false,
+        "facebook": false,
+        "snapchat": false,
+        "figma": false,
+        "fly": false,
+        "github": false,
+        "gitlab": false,
+        "google": false,
+        "keycloak": false,
+        "kakao": false,
+        "linkedin": false,
+        "linkedin_oidc": false,
+        "notion": false,
+        "spotify": false,
+        "slack": false,
+        "slack_oidc": false,
+        "workos": false,
+        "twitch": false,
+        "twitter": false,
+        "email": true,
+        "phone": false,
+        "zoom": false
+      },
+      "disable_signup": false,
+      "mailer_autoconfirm": false,
+      "phone_autoconfirm": false,
+      "sms_provider": "twilio",
+      "saml_enabled": false,
+      "saml_private_key_next_configured": true,
+      "passkeys_enabled": false
+    }
+  },
+  "publicFlags": [
+    {
+      "key": "NEXT_PUBLIC_BATCHED_REALTIME",
+      "values": [
+        {
+          "id": "49003a6a-05c5-48ff-bf92-262532f789c7",
+          "value": "",
+          "context": "dev",
+          "role": ""
+        },
+        {
+          "id": "b78282e5-8ace-4ec9-a42e-0f3b0e041900",
+          "value": "",
+          "context": "branch-deploy",
+          "role": ""
+        },
+        {
+          "id": "f6a426e8-e163-45c1-9cea-661f081e6e64",
+          "value": "",
+          "context": "deploy-preview",
+          "role": ""
+        },
+        {
+          "id": "dc06aa9e-0cbd-4134-a33a-a8bb4e67f8bc",
+          "value": "true",
+          "context": "production",
+          "role": ""
+        },
+        {
+          "id": "76695b41-4691-4ddf-8f18-d36feeb30e74",
+          "value": "",
+          "context": "dev-server",
+          "role": ""
+        }
+      ]
+    },
+    {
+      "key": "NEXT_PUBLIC_DEMO_MODE",
+      "values": [
+        {
+          "id": "70082f1e-591b-4817-8f26-e4e86baabbf9",
+          "value": "false",
+          "context": "production",
+          "role": ""
+        }
+      ]
+    }
+  ],
+  "scannedEntries": 26,
+  "errorEntries": []
+}

@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-16T22:26:19.361Z",
+  "date": "2026-12-07T08:23:37.635Z",
   "mode": "Isolated local HTTP/Realtime fixtures; no hosted writes or emails",
   "results": [
     {
@@ -11,7 +11,7 @@
         "new bids use original participant",
         "second session loss returns registration and can rejoin",
         "Auth sign-out returns registration and creates a new session on rejoin",
-        "amounts and recent activities remain hidden",
+        "starting price visible; bid amounts and recent activities remain hidden",
         "no horizontal mobile overflow",
         "no email requests"
       ]
@@ -37,7 +37,7 @@
         "new bids use original participant",
         "second session loss returns registration and can rejoin",
         "Auth sign-out returns registration and creates a new session on rejoin",
-        "amounts and recent activities remain hidden",
+        "starting price visible; bid amounts and recent activities remain hidden",
         "no horizontal mobile overflow",
         "no email requests"
       ]

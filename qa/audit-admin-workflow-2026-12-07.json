@@ -1,0 +1,38 @@
+{
+  "checkedAt": "2026-12-07T08:19:10.963Z",
+  "mode": "Isolated local demo browser; no hosted writes",
+  "results": [
+    {
+      "scenario": "30 saved events use an independently scrolling queue",
+      "passed": true
+    },
+    {
+      "scenario": "Status filters and search find the last of 30 events",
+      "passed": true
+    },
+    {
+      "scenario": "Selecting event 30 opens its editor and reveals its queue position",
+      "passed": true
+    },
+    {
+      "scenario": "Admin with 30 events fits 1440x900 without horizontal overflow",
+      "passed": true
+    },
+    {
+      "scenario": "Admin with 30 events fits 1024x768 without horizontal overflow",
+      "passed": true
+    },
+    {
+      "scenario": "Admin with 30 events fits 390x844 without horizontal overflow",
+      "passed": true
+    },
+    {
+      "scenario": "Only exact RESET enables deletion; cancelling preserves all 30 events",
+      "passed": true
+    },
+    {
+      "scenario": "Confirmed demo reset empties the queue and returns the other display to the QR welcome",
+      "passed": true
+    }
+  ]
+}

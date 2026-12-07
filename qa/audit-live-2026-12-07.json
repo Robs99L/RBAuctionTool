@@ -1,0 +1,177 @@
+{
+  "checkedAt": "2026-12-07T08:10:03.780Z",
+  "origin": "https://rbchristmasauction.netlify.app",
+  "checks": [
+    {
+      "path": "/",
+      "auth": false,
+      "status": 200,
+      "ms": 1007,
+      "location": null,
+      "type": "text/html; charset=utf-8",
+      "cache": "public,max-age=0,must-revalidate",
+      "bytes": 6782,
+      "securityHeaders": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        "x-frame-options": "DENY",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin"
+      }
+    },
+    {
+      "path": "/admin",
+      "auth": false,
+      "status": 200,
+      "ms": 387,
+      "location": null,
+      "type": "text/html; charset=utf-8",
+      "cache": "public,max-age=0,must-revalidate",
+      "bytes": 9976
+    },
+    {
+      "path": "/presentation",
+      "auth": false,
+      "status": 307,
+      "ms": 3305,
+      "location": "/admin",
+      "type": "text/html; charset=utf-8",
+      "cache": "private,no-cache,no-store,max-age=0,must-revalidate",
+      "bytes": 6415
+    },
+    {
+      "path": "/presentation",
+      "auth": true,
+      "status": 200,
+      "ms": 770,
+      "location": null,
+      "type": "text/html; charset=utf-8",
+      "cache": "private,no-cache,no-store,max-age=0,must-revalidate",
+      "bytes": 36432
+    },
+    {
+      "path": "/api/auction-clock",
+      "auth": false,
+      "status": 200,
+      "ms": 217,
+      "location": null,
+      "type": "application/json",
+      "cache": "no-store,max-age=0",
+      "bytes": 29
+    },
+    {
+      "path": "/api/admin/session",
+      "auth": false,
+      "status": 200,
+      "ms": 374,
+      "location": null,
+      "type": "application/json",
+      "cache": "private,no-store,max-age=0",
+      "bytes": 41,
+      "result": {
+        "configured": true,
+        "authenticated": false
+      }
+    },
+    {
+      "path": "/api/admin/session",
+      "auth": true,
+      "status": 200,
+      "ms": 199,
+      "location": null,
+      "type": "application/json",
+      "cache": "private,no-store,max-age=0",
+      "bytes": 40,
+      "result": {
+        "configured": true,
+        "authenticated": true
+      }
+    },
+    {
+      "path": "/api/admin/auction",
+      "auth": false,
+      "status": 401,
+      "ms": 447,
+      "location": null,
+      "type": "application/json",
+      "cache": "private,no-store,max-age=0",
+      "bytes": 49,
+      "error": "Administrator authorization required."
+    },
+    {
+      "path": "/api/admin/auction",
+      "auth": true,
+      "status": 200,
+      "ms": 1671,
+      "location": null,
+      "type": "application/json",
+      "cache": "private,no-store,max-age=0",
+      "bytes": 3097,
+      "events": [
+        {
+          "id": "ce1fede7-8dcf-429d-ba33-dc1f107377d3",
+          "status": "upcoming",
+          "hasImage": true,
+          "presentationSelected": false
+        },
+        {
+          "id": "f6cd57cc-0431-4cdc-8066-0838ea141084",
+          "status": "upcoming",
+          "hasImage": true,
+          "presentationSelected": false
+        }
+      ],
+      "winners": 0,
+      "participants": 0
+    },
+    {
+      "path": "/api/admin/export",
+      "auth": false,
+      "status": 401,
+      "ms": 179,
+      "location": null,
+      "type": "application/json",
+      "cache": "private,no-store",
+      "bytes": 49,
+      "error": "Administrator authorization required."
+    },
+    {
+      "path": "/api/admin/export",
+      "auth": true,
+      "status": 200,
+      "ms": 524,
+      "location": null,
+      "type": "text/csv; charset=utf-8",
+      "cache": "private,no-store,max-age=0",
+      "bytes": 103,
+      "dataRows": 0
+    },
+    {
+      "path": "/api/admin/auction-import",
+      "auth": false,
+      "status": 401,
+      "ms": 424,
+      "location": null,
+      "type": "application/json",
+      "cache": "private,no-store,max-age=0",
+      "bytes": 49,
+      "error": "Administrator authorization required."
+    },
+    {
+      "path": "/api/admin/auction-import",
+      "auth": true,
+      "status": 200,
+      "ms": 774,
+      "location": null,
+      "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "cache": "private,no-store,max-age=0",
+      "bytes": 10743
+    }
+  ],
+  "deployment": {
+    "state": "ready",
+    "locked": true,
+    "commit": "d6d0581e11e027b5448a9ec94b6b839e5947ebfb",
+    "publishedAt": "2026-12-05T17:41:11.354Z",
+    "id": "6b144b4d5b57a47026cae1e1"
+  }
+}

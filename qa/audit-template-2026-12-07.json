@@ -1,0 +1,43 @@
+{
+  "checkedAt": "2026-12-07T08:18:27.163Z",
+  "checks": [
+    {
+      "check": "Actual hosted Excel template readable",
+      "status": 200,
+      "sheets": [
+        "Events",
+        "Beispiel",
+        "Hinweise"
+      ],
+      "columns": [
+        null,
+        "Eventname*",
+        "Beschreibung",
+        "Bild-URL (optional)",
+        "Startpreis",
+        "Mindestschritt",
+        "Max. Erhöhung (optional)",
+        "Anzahl Gewinner",
+        "Timer (Minuten)",
+        "Währung"
+      ]
+    },
+    {
+      "check": "Hosted template rules",
+      "conflictingRows": [
+        [
+          null,
+          "Startpreis",
+          "Nein",
+          "Orientierungspreis, keine Gebotsuntergrenze. 0 oder höher, maximal zwei Nachkommastellen. Standard: 0."
+        ],
+        [
+          null,
+          "Gebote",
+          "–",
+          "Jeder positive Betrag mit bis zu zwei Nachkommastellen wird gespeichert, auch unter dem Startpreis oder dem höchsten Gebot. Für die Rangliste zählt das höchste Gebot je Person."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "checkedAt": "2026-12-07T08:27:21.781Z",
+  "results": [
+    {
+      "path": "AuctionTool.jpg",
+      "width": 2048,
+      "height": 2048,
+      "decodedUrl": "https://qr.fm/piVfOM"
+    },
+    {
+      "path": "qa/presentation-welcome-1920x1080.png",
+      "width": 1920,
+      "height": 1080,
+      "decodedUrl": "https://qr.fm/piVfOM",
+      "method": "Displayed QR panel crop"
+    },
+    {
+      "path": "qa/presentation-welcome-1280x720.png",
+      "width": 1280,
+      "height": 720,
+      "decodedUrl": "https://qr.fm/piVfOM"
+    },
+    {
+      "path": "qa/presentation-welcome-3840x2160.png",
+      "width": 3840,
+      "height": 2160,
+      "decodedUrl": "https://qr.fm/piVfOM"
+    },
+    {
+      "path": "qa/presentation-welcome-390x844.png",
+      "width": 390,
+      "height": 844,
+      "decodedUrl": "https://qr.fm/piVfOM"
+    }
+  ]
+}
