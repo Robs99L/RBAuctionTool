@@ -1,0 +1,246 @@
+{
+  "started": "2026-12-07T22:34:00.289Z",
+  "passed": true,
+  "requestedParticipants": 10,
+  "sourceCommit": "e834c2ea846b4c4682953810ae2c23a276c6653a",
+  "nextVersion": "16.5.0",
+  "mode": "Isolated local production build, separate browser origins, real HTTP/WebSocket connections, real application SQL in PGlite",
+  "limits": [
+    "Auth, PostgREST, Realtime and Cron use local adapters.",
+    "PGlite serializes database requests on one connection; this is not a multi-connection Postgres load measurement.",
+    "A production Webpack build and reduced-motion browser settings keep 200 tabs affordable on one computer.",
+    "No measurement of hosted Supabase/Netlify quotas, anonymous IP limits or service throughput."
+  ],
+  "phases": [
+    {
+      "name": "Preparing an isolated build",
+      "at": "2026-12-07T22:34:00.586Z",
+      "label": "before build",
+      "freeGiB": 6.66,
+      "rssMiB": 71.23
+    },
+    {
+      "name": "Reusing verified isolated fixture build",
+      "at": "2026-12-07T22:34:00.864Z"
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:34:18.735Z",
+      "count": 10,
+      "label": "10 tabs",
+      "freeGiB": 5.92,
+      "rssMiB": 327.4
+    },
+    {
+      "name": "Independent sessions and registration passed",
+      "at": "2026-12-07T22:34:20.047Z",
+      "participants": 10,
+      "nativeSockets": 12,
+      "online": 12,
+      "joinWallMs": 1192.28
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-07T22:34:21.198Z",
+      "round": 1,
+      "accepted": 10,
+      "submissionToAllReceiptsMs": 312.87,
+      "allRankingsWallMs": 1124.3
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-07T22:34:22.298Z",
+      "round": 2,
+      "accepted": 10,
+      "submissionToAllReceiptsMs": 559,
+      "allRankingsWallMs": 569.4
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-07T22:34:23.199Z",
+      "round": 3,
+      "accepted": 10,
+      "submissionToAllReceiptsMs": 344.06,
+      "allRankingsWallMs": 354.19
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-07T22:34:24.327Z",
+      "round": 4,
+      "accepted": 10,
+      "submissionToAllReceiptsMs": 582.11,
+      "allRankingsWallMs": 595
+    },
+    {
+      "name": "Forced local network disconnects",
+      "at": "2026-12-07T22:34:24.863Z",
+      "clients": 10,
+      "closedSockets": 10
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-07T22:34:27.353Z",
+      "round": 5,
+      "accepted": 10,
+      "submissionToAllReceiptsMs": 338.83,
+      "allRankingsWallMs": 345.74
+    },
+    {
+      "name": "Admin and presentation rankings passed",
+      "at": "2026-12-07T22:34:27.888Z",
+      "adminRanks": 10,
+      "presentationRanks": 10
+    },
+    {
+      "name": "All rankings and reconnects consistent",
+      "at": "2026-12-07T22:34:27.894Z",
+      "matchingParticipantRankings": 10,
+      "peakSimultaneousBidRequests": 10,
+      "socketsAfterRecovery": 12
+    },
+    {
+      "name": "Winner CSV export passed",
+      "at": "2026-12-07T22:34:29.086Z",
+      "winners": 10
+    },
+    {
+      "name": "Final results passed",
+      "at": "2026-12-07T22:34:29.086Z",
+      "finalDialogs": 10,
+      "winners": 10,
+      "storedBids": 50,
+      "finalResultWallMs": 1191.91
+    }
+  ],
+  "failures": [],
+  "resources": [
+    {
+      "label": "before build",
+      "freeGiB": 6.66,
+      "rssMiB": 71.23
+    },
+    {
+      "label": "10 tabs",
+      "freeGiB": 5.92,
+      "rssMiB": 327.4
+    },
+    {
+      "label": "finish",
+      "freeGiB": 5.91,
+      "rssMiB": 327.84
+    },
+    {
+      "label": "finish",
+      "freeGiB": 5.91,
+      "rssMiB": 327.84
+    }
+  ],
+  "bidRounds": [
+    {
+      "round": 1,
+      "accepted": 10,
+      "submissionToAllReceiptsMs": 312.87,
+      "allRankingsWallMs": 1124.3
+    },
+    {
+      "round": 2,
+      "accepted": 10,
+      "submissionToAllReceiptsMs": 559,
+      "allRankingsWallMs": 569.4
+    },
+    {
+      "round": 3,
+      "accepted": 10,
+      "submissionToAllReceiptsMs": 344.06,
+      "allRankingsWallMs": 354.19
+    },
+    {
+      "round": 4,
+      "accepted": 10,
+      "submissionToAllReceiptsMs": 582.11,
+      "allRankingsWallMs": 595
+    },
+    {
+      "round": 5,
+      "accepted": 10,
+      "submissionToAllReceiptsMs": 338.83,
+      "allRankingsWallMs": 345.74
+    }
+  ],
+  "clientBidRpcMs": {
+    "count": 50,
+    "p50": 123.5,
+    "p95": 163,
+    "max": 174.4
+  },
+  "gatewayRpcMs": {
+    "get_auction_dashboard": {
+      "count": 49,
+      "p50": 20.34,
+      "p95": 38.17,
+      "max": 68.54
+    },
+    "get_auction_donation_totals": {
+      "count": 5,
+      "p50": 20.06,
+      "p95": 26.76,
+      "max": 26.76
+    },
+    "get_auction_winner_report": {
+      "count": 6,
+      "p50": 14.33,
+      "p95": 26.5,
+      "max": 26.5
+    },
+    "get_auction_admin_bids": {
+      "count": 5,
+      "p50": 18.81,
+      "p95": 31.95,
+      "max": 31.95
+    },
+    "join_auction_with_contact": {
+      "count": 10,
+      "p50": 13.61,
+      "p95": 30.04,
+      "max": 30.04
+    },
+    "place_bid": {
+      "count": 50,
+      "p50": 111.28,
+      "p95": 143.77,
+      "max": 152.2
+    }
+  },
+  "metrics": {
+    "httpRequests": 272,
+    "activeRequests": 0,
+    "peakRequests": 10,
+    "activeBidRequests": 0,
+    "peakBidRequests": 10,
+    "acceptedBids": 50,
+    "registrations": 10,
+    "peakSockets": 12,
+    "socketConnections": 22,
+    "broadcastFrames": 72,
+    "batchCount": 6,
+    "authUsers": 12,
+    "routeCounts": {
+      "OPTIONS /rest/v1/auctions": 21,
+      "GET /rest/v1/auctions": 27,
+      "OPTIONS /auth/v1/signup": 12,
+      "POST /auth/v1/signup": 12,
+      "OPTIONS /rest/v1/rpc/get_auction_dashboard": 25,
+      "POST /rest/v1/rpc/get_auction_dashboard": 49,
+      "POST /rest/v1/rpc/get_auction_donation_totals": 5,
+      "POST /rest/v1/rpc/get_auction_winner_report": 6,
+      "POST /rest/v1/rpc/get_auction_admin_bids": 5,
+      "OPTIONS /rest/v1/rpc/join_auction_with_contact": 10,
+      "POST /rest/v1/rpc/join_auction_with_contact": 10,
+      "OPTIONS /auth/v1/user": 10,
+      "GET /auth/v1/user": 10,
+      "OPTIONS /rest/v1/rpc/place_bid": 20,
+      "POST /rest/v1/rpc/place_bid": 50
+    }
+  },
+  "finished": "2026-12-07T22:34:29.098Z"
+}

@@ -1,0 +1,493 @@
+{
+  "started": "2026-12-07T22:35:24.798Z",
+  "passed": true,
+  "requestedParticipants": 200,
+  "sourceCommit": "e834c2ea846b4c4682953810ae2c23a276c6653a",
+  "nextVersion": "16.5.0",
+  "mode": "Isolated local production build, separate browser origins, real HTTP/WebSocket connections, real application SQL in PGlite",
+  "limits": [
+    "Auth, PostgREST, Realtime and Cron use local adapters.",
+    "PGlite serializes database requests on one connection; this is not a multi-connection Postgres load measurement.",
+    "A production Webpack build and reduced-motion browser settings keep 200 tabs affordable on one computer.",
+    "No measurement of hosted Supabase/Netlify quotas, anonymous IP limits or service throughput."
+  ],
+  "phases": [
+    {
+      "name": "Preparing an isolated build",
+      "at": "2026-12-07T22:35:25.070Z",
+      "label": "before build",
+      "freeGiB": 5.89,
+      "rssMiB": 71.16
+    },
+    {
+      "name": "Reusing verified isolated fixture build",
+      "at": "2026-12-07T22:35:25.345Z"
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:35:44.016Z",
+      "count": 10,
+      "label": "10 tabs",
+      "freeGiB": 5.82,
+      "rssMiB": 324.79
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:35:48.251Z",
+      "count": 20,
+      "label": "20 tabs",
+      "freeGiB": 5.7,
+      "rssMiB": 325.45
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:35:52.707Z",
+      "count": 30,
+      "label": "30 tabs",
+      "freeGiB": 5.84,
+      "rssMiB": 326.13
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:35:57.389Z",
+      "count": 40,
+      "label": "40 tabs",
+      "freeGiB": 5.83,
+      "rssMiB": 324.59
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:36:02.019Z",
+      "count": 50,
+      "label": "50 tabs",
+      "freeGiB": 5.78,
+      "rssMiB": 327.66
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:36:07.152Z",
+      "count": 60,
+      "label": "60 tabs",
+      "freeGiB": 5.75,
+      "rssMiB": 333.73
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:36:12.830Z",
+      "count": 70,
+      "label": "70 tabs",
+      "freeGiB": 5.75,
+      "rssMiB": 333.79
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:36:18.181Z",
+      "count": 80,
+      "label": "80 tabs",
+      "freeGiB": 5.65,
+      "rssMiB": 333.84
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:36:24.358Z",
+      "count": 90,
+      "label": "90 tabs",
+      "freeGiB": 5.55,
+      "rssMiB": 333.86
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:36:30.657Z",
+      "count": 100,
+      "label": "100 tabs",
+      "freeGiB": 5.45,
+      "rssMiB": 333.89
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:36:38.629Z",
+      "count": 110,
+      "label": "110 tabs",
+      "freeGiB": 5.29,
+      "rssMiB": 334.91
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:36:46.030Z",
+      "count": 120,
+      "label": "120 tabs",
+      "freeGiB": 5.17,
+      "rssMiB": 335.43
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:36:55.369Z",
+      "count": 130,
+      "label": "130 tabs",
+      "freeGiB": 5.2,
+      "rssMiB": 334.33
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:37:04.803Z",
+      "count": 140,
+      "label": "140 tabs",
+      "freeGiB": 5.05,
+      "rssMiB": 335.71
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:37:15.361Z",
+      "count": 150,
+      "label": "150 tabs",
+      "freeGiB": 4.97,
+      "rssMiB": 339.16
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:37:21.979Z",
+      "count": 160,
+      "label": "160 tabs",
+      "freeGiB": 4.87,
+      "rssMiB": 335.73
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:37:30.179Z",
+      "count": 170,
+      "label": "170 tabs",
+      "freeGiB": 4.73,
+      "rssMiB": 339.96
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:37:38.844Z",
+      "count": 180,
+      "label": "180 tabs",
+      "freeGiB": 4.57,
+      "rssMiB": 337.41
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:37:47.821Z",
+      "count": 190,
+      "label": "190 tabs",
+      "freeGiB": 4.48,
+      "rssMiB": 337.26
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-07T22:37:56.609Z",
+      "count": 200,
+      "label": "200 tabs",
+      "freeGiB": 4.37,
+      "rssMiB": 335.74
+    },
+    {
+      "name": "Independent sessions and registration passed",
+      "at": "2026-12-07T22:38:30.432Z",
+      "participants": 200,
+      "nativeSockets": 202,
+      "online": 202,
+      "joinWallMs": 32733.71
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-07T22:38:46.769Z",
+      "round": 1,
+      "accepted": 200,
+      "submissionToAllReceiptsMs": 15790.67,
+      "allRankingsWallMs": 16061.95
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-07T22:39:03.961Z",
+      "round": 2,
+      "accepted": 200,
+      "submissionToAllReceiptsMs": 15753.02,
+      "allRankingsWallMs": 15898.24
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-07T22:39:16.574Z",
+      "round": 3,
+      "accepted": 200,
+      "submissionToAllReceiptsMs": 11434.27,
+      "allRankingsWallMs": 11606.92
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-07T22:39:30.089Z",
+      "round": 4,
+      "accepted": 200,
+      "submissionToAllReceiptsMs": 12300.49,
+      "allRankingsWallMs": 12490.49
+    },
+    {
+      "name": "Forced local network disconnects",
+      "at": "2026-12-07T22:39:30.980Z",
+      "clients": 20,
+      "closedSockets": 20
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-07T22:39:53.826Z",
+      "round": 5,
+      "accepted": 200,
+      "submissionToAllReceiptsMs": 7692.52,
+      "allRankingsWallMs": 7799.99
+    },
+    {
+      "name": "Admin and presentation rankings passed",
+      "at": "2026-12-07T22:39:54.645Z",
+      "adminRanks": 200,
+      "presentationRanks": 10
+    },
+    {
+      "name": "All rankings and reconnects consistent",
+      "at": "2026-12-07T22:39:54.679Z",
+      "matchingParticipantRankings": 200,
+      "peakSimultaneousBidRequests": 200,
+      "socketsAfterRecovery": 202
+    },
+    {
+      "name": "Winner CSV export passed",
+      "at": "2026-12-07T22:40:17.661Z",
+      "winners": 10
+    },
+    {
+      "name": "Final results passed",
+      "at": "2026-12-07T22:40:17.661Z",
+      "finalDialogs": 200,
+      "winners": 10,
+      "storedBids": 1000,
+      "finalResultWallMs": 22981.92
+    }
+  ],
+  "failures": [],
+  "resources": [
+    {
+      "label": "before build",
+      "freeGiB": 5.89,
+      "rssMiB": 71.16
+    },
+    {
+      "label": "10 tabs",
+      "freeGiB": 5.82,
+      "rssMiB": 324.79
+    },
+    {
+      "label": "20 tabs",
+      "freeGiB": 5.7,
+      "rssMiB": 325.45
+    },
+    {
+      "label": "30 tabs",
+      "freeGiB": 5.84,
+      "rssMiB": 326.13
+    },
+    {
+      "label": "40 tabs",
+      "freeGiB": 5.83,
+      "rssMiB": 324.59
+    },
+    {
+      "label": "50 tabs",
+      "freeGiB": 5.78,
+      "rssMiB": 327.66
+    },
+    {
+      "label": "60 tabs",
+      "freeGiB": 5.75,
+      "rssMiB": 333.73
+    },
+    {
+      "label": "70 tabs",
+      "freeGiB": 5.75,
+      "rssMiB": 333.79
+    },
+    {
+      "label": "80 tabs",
+      "freeGiB": 5.65,
+      "rssMiB": 333.84
+    },
+    {
+      "label": "90 tabs",
+      "freeGiB": 5.55,
+      "rssMiB": 333.86
+    },
+    {
+      "label": "100 tabs",
+      "freeGiB": 5.45,
+      "rssMiB": 333.89
+    },
+    {
+      "label": "110 tabs",
+      "freeGiB": 5.29,
+      "rssMiB": 334.91
+    },
+    {
+      "label": "120 tabs",
+      "freeGiB": 5.17,
+      "rssMiB": 335.43
+    },
+    {
+      "label": "130 tabs",
+      "freeGiB": 5.2,
+      "rssMiB": 334.33
+    },
+    {
+      "label": "140 tabs",
+      "freeGiB": 5.05,
+      "rssMiB": 335.71
+    },
+    {
+      "label": "150 tabs",
+      "freeGiB": 4.97,
+      "rssMiB": 339.16
+    },
+    {
+      "label": "160 tabs",
+      "freeGiB": 4.87,
+      "rssMiB": 335.73
+    },
+    {
+      "label": "170 tabs",
+      "freeGiB": 4.73,
+      "rssMiB": 339.96
+    },
+    {
+      "label": "180 tabs",
+      "freeGiB": 4.57,
+      "rssMiB": 337.41
+    },
+    {
+      "label": "190 tabs",
+      "freeGiB": 4.48,
+      "rssMiB": 337.26
+    },
+    {
+      "label": "200 tabs",
+      "freeGiB": 4.37,
+      "rssMiB": 335.74
+    },
+    {
+      "label": "finish",
+      "freeGiB": 5.06,
+      "rssMiB": 361.97
+    },
+    {
+      "label": "finish",
+      "freeGiB": 5.06,
+      "rssMiB": 361.97
+    }
+  ],
+  "bidRounds": [
+    {
+      "round": 1,
+      "accepted": 200,
+      "submissionToAllReceiptsMs": 15790.67,
+      "allRankingsWallMs": 16061.95
+    },
+    {
+      "round": 2,
+      "accepted": 200,
+      "submissionToAllReceiptsMs": 15753.02,
+      "allRankingsWallMs": 15898.24
+    },
+    {
+      "round": 3,
+      "accepted": 200,
+      "submissionToAllReceiptsMs": 11434.27,
+      "allRankingsWallMs": 11606.92
+    },
+    {
+      "round": 4,
+      "accepted": 200,
+      "submissionToAllReceiptsMs": 12300.49,
+      "allRankingsWallMs": 12490.49
+    },
+    {
+      "round": 5,
+      "accepted": 200,
+      "submissionToAllReceiptsMs": 7692.52,
+      "allRankingsWallMs": 7799.99
+    }
+  ],
+  "clientBidRpcMs": {
+    "count": 1000,
+    "p50": 4531.6,
+    "p95": 6221.9,
+    "max": 6561.2
+  },
+  "gatewayRpcMs": {
+    "get_auction_dashboard": {
+      "count": 837,
+      "p50": 37.47,
+      "p95": 62.44,
+      "max": 196.9
+    },
+    "get_auction_donation_totals": {
+      "count": 11,
+      "p50": 22.54,
+      "p95": 51.96,
+      "max": 51.96
+    },
+    "get_auction_winner_report": {
+      "count": 12,
+      "p50": 14.69,
+      "p95": 24.59,
+      "max": 24.59
+    },
+    "get_auction_admin_bids": {
+      "count": 11,
+      "p50": 35.39,
+      "p95": 94.5,
+      "max": 94.5
+    },
+    "join_auction_with_contact": {
+      "count": 200,
+      "p50": 12.9,
+      "p95": 33.69,
+      "max": 131.11
+    },
+    "place_bid": {
+      "count": 1000,
+      "p50": 2883.62,
+      "p95": 3874.92,
+      "max": 4049.55
+    }
+  },
+  "metrics": {
+    "httpRequests": 5396,
+    "activeRequests": 0,
+    "peakRequests": 200,
+    "activeBidRequests": 0,
+    "peakBidRequests": 200,
+    "acceptedBids": 1000,
+    "registrations": 200,
+    "peakSockets": 202,
+    "socketConnections": 222,
+    "broadcastFrames": 1024,
+    "batchCount": 12,
+    "authUsers": 202,
+    "routeCounts": {
+      "OPTIONS /rest/v1/auctions": 233,
+      "GET /rest/v1/auctions": 306,
+      "OPTIONS /auth/v1/signup": 202,
+      "POST /auth/v1/signup": 202,
+      "OPTIONS /rest/v1/rpc/get_auction_dashboard": 782,
+      "POST /rest/v1/rpc/get_auction_dashboard": 837,
+      "POST /rest/v1/rpc/get_auction_donation_totals": 11,
+      "POST /rest/v1/rpc/get_auction_winner_report": 12,
+      "POST /rest/v1/rpc/get_auction_admin_bids": 11,
+      "OPTIONS /rest/v1/rpc/join_auction_with_contact": 200,
+      "POST /rest/v1/rpc/join_auction_with_contact": 200,
+      "OPTIONS /auth/v1/user": 200,
+      "GET /auth/v1/user": 200,
+      "OPTIONS /rest/v1/rpc/place_bid": 1000,
+      "POST /rest/v1/rpc/place_bid": 1000
+    }
+  },
+  "finished": "2026-12-07T22:40:17.818Z"
+}
