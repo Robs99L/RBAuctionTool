@@ -29,6 +29,7 @@ const columns = [
   { key: "winnerCount", header: "Anzahl Gewinner", width: 19 },
   { key: "timerDurationMinutes", header: "Timer (Minuten)", width: 20 },
   { key: "currency", header: "Währung", width: 14 },
+  { key: "hosts", header: "Hosts (optional)", width: 40 },
 ] as const;
 
 type ColumnKey = (typeof columns)[number]["key"];
@@ -55,7 +56,7 @@ export async function createAuctionImportTemplate() {
     properties: { defaultRowHeight: 20 },
   });
   events.columns = columns.map((column) => ({ ...column }));
-  events.autoFilter = { from: "A1", to: "I1" };
+  events.autoFilter = { from: "A1", to: "J1" };
   styleHeader(events);
 
   for (let rowNumber = 2; rowNumber <= AUCTION_IMPORT_MAX_EVENTS + 1; rowNumber += 1) {
@@ -104,6 +105,15 @@ export async function createAuctionImportTemplate() {
       allowBlank: true,
       formulae: [3],
     };
+    events.getCell(`J${rowNumber}`).dataValidation = {
+      type: "textLength",
+      operator: "between",
+      allowBlank: true,
+      formulae: [0, 500],
+      showErrorMessage: true,
+      errorTitle: "Ungültige Hosts",
+      error: "Bitte maximal 500 Zeichen eingeben.",
+    };
   }
 
   events.getColumn("D").numFmt = "#,##0.00";
@@ -124,6 +134,7 @@ export async function createAuctionImportTemplate() {
     winnerCount: 1,
     timerDurationMinutes: 2,
     currency: "EUR",
+    hosts: "Anna Müller; Max Schmidt",
   });
 
   const guide = workbook.addWorksheet("Hinweise");
@@ -136,6 +147,7 @@ export async function createAuctionImportTemplate() {
   [
     ["Eventname", "Ja", "1–120 Zeichen."],
     ["Beschreibung", "Nein", "Maximal 4.000 Zeichen."],
+    ["Hosts", "Nein", "Personen, die das Event anbieten. Mehrere Namen mit Semikolon trennen, z. B. Anna Müller; Max Schmidt. Maximal 500 Zeichen. Wird separat gespeichert, in der Präsentation angezeigt und kann im Admin-Bereich bearbeitet werden."],
     ["Bild-URL", "Nein", "Öffentlich erreichbare HTTPS-URL, maximal 2.000 Zeichen. Eingebettete Bilder werden nicht importiert."],
     ["Startpreis", "Nein", "Mindestbetrag für Gebote. 0 oder höher, maximal zwei Nachkommastellen. Standard: 0. Auch bei Startpreis 0 müssen Gebote positiv sein."],
     ["Mindestschritt", "Nein", "Altes Feld ohne Wirkung auf Gebote; leer lassen. Für bestehende Vorlagen weiterhin größer als 0, maximal zwei Nachkommastellen. Standard: 1."],
@@ -200,7 +212,7 @@ export async function parseAuctionImport(buffer: Uint8Array): Promise<AuctionImp
     headerPositions.set(String(plainCellValue(cell.value)).trim(), columnNumber);
   });
   const missingHeaders = columns
-    .filter((column) => !headerPositions.has(column.header))
+    .filter((column) => column.key !== "hosts" && !headerPositions.has(column.header))
     .map((column) => column.header);
   if (missingHeaders.length) {
     return {
@@ -213,15 +225,16 @@ export async function parseAuctionImport(buffer: Uint8Array): Promise<AuctionImp
   const rowErrors: string[] = [];
   for (let rowNumber = 2; rowNumber <= worksheet.rowCount; rowNumber += 1) {
     const row = worksheet.getRow(rowNumber);
-    const values = Object.fromEntries(columns.map((column) => [
-      column.key,
-      plainCellValue(row.getCell(headerPositions.get(column.header)!).value),
-    ])) as Record<ColumnKey, string | number>;
+    const values = Object.fromEntries(columns.map((column) => {
+      const columnNumber = headerPositions.get(column.header);
+      return [column.key, columnNumber === undefined ? "" : plainCellValue(row.getCell(columnNumber).value)];
+    })) as Record<ColumnKey, string | number>;
     if (Object.values(values).every(isBlank)) continue;
 
     const validation = validateAuctionInput({
       title: values.title,
       description: values.description,
+      hosts: values.hosts,
       startingPrice: isBlank(values.startingPrice) ? 0 : values.startingPrice,
       minimumIncrement: isBlank(values.minimumIncrement) ? 1 : values.minimumIncrement,
       maximumDifference: values.maximumDifference,

@@ -27,6 +27,7 @@ import {
   type DemoAuctionState,
 } from "@/lib/demo-auction";
 import { formatMoney, formatTime } from "@/lib/format";
+import { getAuctionContent } from "@/lib/auction-content";
 import { getSupabaseBrowserClient, hasSupabaseBrowserConfig } from "@/lib/supabase-browser";
 import type {
   Auction,
@@ -37,6 +38,7 @@ import type {
 type FormState = {
   title: string;
   description: string;
+  hosts: string;
   imageUrl: string;
   startingPrice: string;
   minimumIncrement: string;
@@ -57,6 +59,7 @@ const PRODUCT_IMAGE_TYPES = ["image/png", "image/jpeg"];
 const emptyForm: FormState = {
   title: "",
   description: "",
+  hosts: "",
   imageUrl: "",
   startingPrice: "0",
   minimumIncrement: "1",
@@ -69,7 +72,7 @@ const emptyForm: FormState = {
 function formFromAuction(auction: Auction): FormState {
   return {
     title: auction.title,
-    description: auction.description,
+    ...getAuctionContent(auction),
     imageUrl: auction.image_url ?? "",
     startingPrice: String(auction.starting_price),
     minimumIncrement: String(auction.minimum_increment),
@@ -870,6 +873,7 @@ function DemoAuctionEditor() {
         ...selected,
         title: form.title.trim(),
         description: form.description.trim(),
+        hosts: form.hosts.trim(),
         image_url: imageUrl || null,
         starting_price: startingPrice,
         minimum_increment: minimumIncrement,
@@ -882,6 +886,7 @@ function DemoAuctionEditor() {
         id: crypto.randomUUID(),
         title: form.title.trim(),
         description: form.description.trim(),
+        hosts: form.hosts.trim(),
         image_url: imageUrl || null,
         starting_price: startingPrice,
         minimum_increment: minimumIncrement,
@@ -1252,7 +1257,7 @@ function AuctionManagerView({
               <div className="notice notice-info mb-6" role="status">
                 {contentLocked
                   ? "This event is live. All settings are locked until bidding has ended."
-                  : "Auction rules stay locked after the event ends. Name, description, and image can be updated."}
+                  : "Auction rules stay locked after the event ends. Name, hosts, description, and image can be updated."}
               </div>
             )}
 
@@ -1260,6 +1265,11 @@ function AuctionManagerView({
               <div>
                 <label className="field-label" htmlFor="title">Event name</label>
                 <input id="title" name="title" className="field" value={form.title} onChange={(event) => updateField("title", event.target.value)} readOnly={contentLocked} aria-disabled={contentLocked} maxLength={120} required />
+              </div>
+              <div>
+                <label className="field-label" htmlFor="hosts">Hosts</label>
+                <input id="hosts" name="hosts" className="field" value={form.hosts} onChange={(event) => updateField("hosts", event.target.value)} readOnly={contentLocked} aria-disabled={contentLocked} aria-describedby="hosts-hint" maxLength={500} />
+                <p id="hosts-hint" className="mt-2 text-sm text-ink/60">People offering this event. Separate multiple names with a semicolon.</p>
               </div>
               <div>
                 <label className="field-label" htmlFor="description">Description</label>

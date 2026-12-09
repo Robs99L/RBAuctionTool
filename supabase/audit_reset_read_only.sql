@@ -23,3 +23,4 @@ select
   coalesce((select pg_catalog.has_function_privilege('authenticated', oid, 'EXECUTE')
     from reset_function), false) as participant_can_reset,
   pg_catalog.to_regclass('private.auction_live_outbox') is not null as broadcast_outbox_installed;
+f53gtgjl

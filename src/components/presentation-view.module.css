@@ -93,6 +93,8 @@
   color: var(--presentation-ink);
 }
 .description p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; font-size: var(--description-font-size); line-height: 1.4; }
+.hosts { margin: 8px 0 0; color: var(--presentation-ink); overflow-wrap: anywhere; white-space: pre-wrap; font-size: clamp(20px, 2dvh, 44px); line-height: 1.35; }
+.hosts span { font-weight: 700; }
 .imageArea {
   display: flex;
   min-height: 0;

@@ -20,6 +20,7 @@ describe("validateAuctionInput", () => {
       value: {
         title: "Dinner for two",
         description: "A description",
+        hosts: "",
         starting_price: 0,
         minimum_increment: 5,
         maximum_bid_difference: 50,
@@ -33,6 +34,15 @@ describe("validateAuctionInput", () => {
   it("accepts an unlimited maximum increase", () => {
     const result = validateAuctionInput({ ...validInput, maximumDifference: "" });
     expect(result.ok && result.value.maximum_bid_difference).toBeNull();
+  });
+
+  it("normalizes multiple hosts independently of the description", () => {
+    const result = validateAuctionInput({ ...validInput, hosts: "  Anna Müller; Max Schmidt  ", description: "x".repeat(4000) });
+    expect(result.ok && result.value.hosts).toBe("Anna Müller; Max Schmidt");
+    expect(result.ok && result.value.description).toHaveLength(4000);
+    expect(validateAuctionInput({ ...validInput, hosts: "x".repeat(501) })).toEqual({
+      ok: false, errors: ["Hosts must not exceed 500 characters."],
+    });
   });
 
   it("rejects invalid limits", () => {

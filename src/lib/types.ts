@@ -4,6 +4,7 @@ export type Auction = {
   id: string;
   title: string;
   description: string;
+  hosts?: string;
   image_url: string | null;
   starting_price: number;
   minimum_increment: number;

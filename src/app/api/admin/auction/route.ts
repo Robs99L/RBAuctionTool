@@ -148,6 +148,7 @@ export async function PUT(request: Request) {
   const validation = validateAuctionInput({
     title: formValue(formData, "title"),
     description: formValue(formData, "description"),
+    hosts: formValue(formData, "hosts"),
     startingPrice: formValue(formData, "startingPrice"),
     minimumIncrement: formValue(formData, "minimumIncrement"),
     maximumDifference: formValue(formData, "maximumDifference"),
@@ -161,6 +162,7 @@ export async function PUT(request: Request) {
   const {
     title,
     description,
+    hosts,
     starting_price: startingPrice,
     minimum_increment: minimumIncrement,
     maximum_bid_difference: maximumDifference,
@@ -205,7 +207,7 @@ export async function PUT(request: Request) {
     if (id) {
       const { data: existingAuction, error: existingAuctionError } = await client
         .from("auctions")
-        .select("title,description,image_url,status,starting_price,minimum_increment,maximum_bid_difference,winner_count,timer_duration_seconds,currency")
+        .select("title,description,hosts,image_url,status,starting_price,minimum_increment,maximum_bid_difference,winner_count,timer_duration_seconds,currency")
         .eq("id", id)
         .single();
       if (existingAuctionError) throw existingAuctionError;
@@ -216,11 +218,12 @@ export async function PUT(request: Request) {
         (
           existingAuction.title !== title ||
           existingAuction.description !== description ||
+          existingAuction.hosts !== hosts ||
           imageFile !== null
         )
       ) {
         return noStoreJson({
-          error: "Name, description, and image cannot change while an event is live.",
+          error: "Name, hosts, description, and image cannot change while an event is live.",
         }, { status: 409 });
       }
       if (
@@ -260,6 +263,7 @@ export async function PUT(request: Request) {
     const contentValues = {
       title,
       description,
+      hosts,
       image_url: imageUrl,
     };
     const ruleValues = {

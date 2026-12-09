@@ -1,0 +1,40 @@
+{
+  "results": [
+    {
+      "scenario": "Previously imported hosts appear as a separate editable field and presentation line",
+      "passed": true
+    },
+    {
+      "scenario": "Manual edits persist through reload and update the open presentation tab",
+      "passed": true
+    },
+    {
+      "scenario": "Hosts stay visible during live bidding and editing is locked",
+      "passed": true
+    },
+    {
+      "scenario": "Hosts and timer remain visible at 1280×720",
+      "passed": true
+    },
+    {
+      "scenario": "Hosts and timer remain visible at 1920×1080",
+      "passed": true
+    },
+    {
+      "scenario": "Hosts and timer remain visible at 3840×2160",
+      "passed": true
+    },
+    {
+      "scenario": "Hosts and timer remain visible at 390×844",
+      "passed": true
+    },
+    {
+      "scenario": "Clearing hosts removes the presentation line",
+      "passed": true
+    },
+    {
+      "scenario": "Duplicating an event retains its hosts",
+      "passed": true
+    }
+  ]
+}

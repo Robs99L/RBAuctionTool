@@ -15,6 +15,7 @@ A responsive live-auction application built with Next.js, TypeScript, Tailwind C
 - Row Level Security with no browser access to insert bids or change auction settings
 - Protected `/admin` page for creating/editing, starting, and ending an auction, uploading automatically optimized product images, configuring how many distinct highest bidders win, and viewing the complete bid ranking with each person's highest bid, amount and bid time
 - Downloadable Excel event template with validated, all-or-nothing queue import for up to 500 events
+- Optional event hosts imported from Excel, editable in administration and displayed below the event name in presentation
 - Queue reordering, safe duplication/deletion, explicit start/end confirmations, incremental Realtime admin updates with a polling fallback, and an append-only change audit
 - Finalized-winner CSV export with private contacts and winning amounts
 - Ordered product queue with one active lot and separate participants and bids for every product
@@ -27,6 +28,8 @@ A responsive live-auction application built with Next.js, TypeScript, Tailwind C
 - Animated snowfall on participant registration/rejoin and presentation pages, hidden when reduced motion is enabled and never intercepting clicks
 
 ## Local setup
+
+Apply [`20261209162033_add_auction_hosts.sql`](supabase/migrations/20261209162033_add_auction_hosts.sql) after the preceding migrations before deploying the hosts field. It adds a public `hosts` text column (up to 500 characters), copies hosts when duplicating events and locks edits while bidding is active. The existing auction RLS and audit rules continue to apply. Older Excel templates remain importable. Hosts previously appended as a trailing `Hosts: …` paragraph are recognized by administration and presentation and move into the separate field when the event is next saved. The migration has not been applied to the hosted project.
 
 Requirements: Node.js 22+ and npm. Supabase is optional for the local demo.
 

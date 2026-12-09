@@ -1,6 +1,7 @@
 export type AuctionInput = {
   title: unknown;
   description: unknown;
+  hosts?: unknown;
   startingPrice: unknown;
   minimumIncrement: unknown;
   maximumDifference: unknown;
@@ -12,6 +13,7 @@ export type AuctionInput = {
 export type ValidAuctionInput = {
   title: string;
   description: string;
+  hosts: string;
   starting_price: number;
   minimum_increment: number;
   maximum_bid_difference: number | null;
@@ -57,6 +59,7 @@ function isMoney(value: number, allowZero: boolean) {
 export function validateAuctionInput(input: AuctionInput): AuctionInputResult {
   const title = textValue(input.title).trim();
   const description = textValue(input.description).trim();
+  const hosts = textValue(input.hosts).trim();
   const startingPrice = numberValue(input.startingPrice);
   const minimumIncrement = numberValue(input.minimumIncrement);
   const maximumDifferenceText = textValue(input.maximumDifference).trim();
@@ -74,6 +77,9 @@ export function validateAuctionInput(input: AuctionInput): AuctionInputResult {
   }
   if (description.length > 4000) {
     errors.push("Description must not exceed 4,000 characters.");
+  }
+  if (hosts.length > 500) {
+    errors.push("Hosts must not exceed 500 characters.");
   }
   if (!isMoney(startingPrice, true)) {
     errors.push("Starting price must be between 0 and 9,999,999,999.99 with at most two decimals.");
@@ -110,6 +116,7 @@ export function validateAuctionInput(input: AuctionInput): AuctionInputResult {
     value: {
       title,
       description,
+      hosts,
       starting_price: startingPrice,
       minimum_increment: minimumIncrement,
       maximum_bid_difference: maximumDifference,

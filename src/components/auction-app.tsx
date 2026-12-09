@@ -7,6 +7,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "re
 import charityAuctionImage from "../../Roland Berger Charity Auction Pic.png";
 import { AuctionTimer } from "@/components/auction-timer";
 import { PresentationView } from "@/components/presentation-view";
+import { getAuctionContent } from "@/lib/auction-content";
 import { RbLogo } from "@/components/rb-logo";
 import { Snowfall } from "@/components/snowfall";
 import styles from "./auction-app.module.css";
@@ -1114,6 +1115,7 @@ function AuctionRoom({ auction, participant, leaderboard, connection, onPlaceBid
   const [resultReadyAuctionId, setResultReadyAuctionId] = useState<string | null>(null);
   const [dismissedResultAuctionId, setDismissedResultAuctionId] = useState<string | null>(null);
   const status = effectiveStatus(auction);
+  const content = getAuctionContent(auction);
   const showAmounts = auction.status === "ended";
   const countdownOpen = useBiddingOpen(status, auction.starts_at);
   const biddingOpen = countdownOpen && connection === "live";
@@ -1223,7 +1225,8 @@ function AuctionRoom({ auction, participant, leaderboard, connection, onPlaceBid
                     <span className="status-pill"><span className={`status-dot ${status}`} />{starting ? "starting" : status}</span>
                   </div>
                   <h1 className="mt-3 wrap-anywhere text-2xl font-semibold leading-tight sm:mt-4 sm:text-4xl">{auction.title}</h1>
-                  <p className="mt-3 whitespace-pre-line wrap-anywhere text-sm leading-6 text-ink/60 sm:mt-4 sm:text-base sm:leading-7">{auction.description}</p>
+                  {content.hosts && <p className="mt-3 whitespace-pre-line wrap-anywhere text-sm leading-6 text-ink/70 sm:text-base"><strong>Hosts: </strong>{content.hosts}</p>}
+                  <p className="mt-3 whitespace-pre-line wrap-anywhere text-sm leading-6 text-ink/60 sm:mt-4 sm:text-base sm:leading-7">{content.description}</p>
                   <AuctionTimer
                     startsAt={auction.starts_at}
                     durationSeconds={auction.timer_duration_seconds}

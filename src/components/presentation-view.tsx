@@ -9,6 +9,7 @@ import { OnlineCount } from "@/components/online-count";
 import { RbLogo } from "@/components/rb-logo";
 import { Snowfall } from "@/components/snowfall";
 import { formatMoney } from "@/lib/format";
+import { getAuctionContent } from "@/lib/auction-content";
 import type { Auction, LeaderboardEntry } from "@/lib/types";
 
 import styles from "./presentation-view.module.css";
@@ -55,6 +56,7 @@ export function PresentationView({
   }
 
   const winners = leaderboard.filter(entry => entry.is_winner);
+  const content = auction ? getAuctionContent(auction) : null;
   const visibleEntries = leaderboard.slice(0, Math.max(10, auction?.winner_count ?? 10));
   const showWelcome = !auction && !loading && !error;
   const eventImage = auction?.image_url ? (
@@ -108,7 +110,8 @@ export function PresentationView({
                 </span>
               </div>
               <h1 id="presentation-event-title" className={styles.title}>{auction.title}</h1>
-              {auction.description && <div className={styles.description}><p>{auction.description}</p></div>}
+              {content?.hosts && <p id="presentation-hosts" className={styles.hosts}><span>Hosts: </span>{content.hosts}</p>}
+              {content?.description && <div className={styles.description}><p>{content.description}</p></div>}
               <div className={styles.eventMeta}>
                 <div className={styles.eventRules}>
                   <div id="presentation-starting-price"><span>Starting<br />price</span><strong>{formatMoney(auction.starting_price, auction.currency)}</strong></div>
