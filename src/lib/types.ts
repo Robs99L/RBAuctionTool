@@ -14,6 +14,7 @@ export type Auction = {
   currency: string;
   status: AuctionStatus;
   presentation_selected?: boolean;
+  activity_revision?: number;
   starts_at: string | null;
   ends_at: string | null;
   sort_order: number;

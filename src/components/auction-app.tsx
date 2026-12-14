@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import charityAuctionImage from "../../Roland Berger Charity Auction Pic.png";
+import { auctionActivityWasCleared } from "@/lib/auction-activity";
 import { AuctionTimer } from "@/components/auction-timer";
 import { PresentationView } from "@/components/presentation-view";
 import { getAuctionContent } from "@/lib/auction-content";
@@ -70,6 +71,7 @@ function normalizeAuction(value: Record<string, unknown>): Auction {
       : Number(value.maximum_bid_difference),
     winner_count: Number(value.winner_count ?? 1),
     timer_duration_seconds: Number(value.timer_duration_seconds ?? 120),
+    activity_revision: Number(value.activity_revision ?? 0),
     sort_order: Number(value.sort_order),
   };
 }
@@ -164,6 +166,7 @@ export function AuctionApp({ presentation = false }: { presentation?: boolean })
   const snapshotReadyAuctionIdRef = useRef<string | null>(null);
   const { leaderboard, participantCount } = liveState;
   const auctionId = auction?.id;
+  const activityRevision = auction?.activity_revision ?? 0;
   const shouldObserveLiveAuction = Boolean(auction) && (presentation || Boolean(participant) || auction?.status === "ended");
   const viewConnection = connection === "live" && shouldObserveLiveAuction && synchronizedAuctionId !== auctionId
     ? "connecting" : connection;
@@ -208,10 +211,19 @@ export function AuctionApp({ presentation = false }: { presentation?: boolean })
 
   const commitAuction = useCallback((nextAuction: Auction | null) => {
     const previousAuction = auctionRef.current;
+    const activityCleared = auctionActivityWasCleared(previousAuction, nextAuction);
     auctionRef.current = nextAuction;
     setAuction(nextAuction);
 
-    if (!nextAuction || previousAuction?.id !== nextAuction.id) {
+    if (activityCleared) {
+      snapshotGenerationRef.current += 1;
+      snapshotRequestRef.current = null;
+      recoveryRequestRef.current = null;
+      liveEventBufferRef.current = [];
+      setParticipant(null);
+      setRestoredAuctionId(null);
+    }
+    if (!nextAuction || previousAuction?.id !== nextAuction.id || activityCleared) {
       liveBatcherRef.current?.cancel();
       snapshotReadyAuctionIdRef.current = null;
       setSynchronizedAuctionId(null);
@@ -286,9 +298,11 @@ export function AuctionApp({ presentation = false }: { presentation?: boolean })
 
       const snapshot = normalizeAuctionDashboard(data, normalizeAuction);
       // Queue updates received during this request are newer than its snapshot.
-      const currentAuction = auctionRef.current !== requestedAuction
+      const currentAuction = (snapshot.auction.activity_revision ?? 0) > (auctionRef.current?.activity_revision ?? 0)
+        ? snapshot.auction : auctionRef.current !== requestedAuction
         ? auctionRef.current!
         : snapshot.auction;
+      if (auctionActivityWasCleared(requestedAuction, currentAuction)) commitAuction(currentAuction);
       const nextState = applyAuctionRules(
         replayBufferedEvents(snapshot.liveState, currentAuction),
         currentAuction,
@@ -317,7 +331,7 @@ export function AuctionApp({ presentation = false }: { presentation?: boolean })
 
     snapshotRequestRef.current = { auctionId: requestedAuctionId, generation, promise: request };
     return request;
-  }, [client, commitLiveState, markSynchronized]);
+  }, [client, commitAuction, commitLiveState, markSynchronized]);
 
   const recoverAuction = useCallback(() => {
     if (recoveryRequestRef.current) return recoveryRequestRef.current;
@@ -546,7 +560,7 @@ export function AuctionApp({ presentation = false }: { presentation?: boolean })
     return () => {
       active = false;
     };
-  }, [auctionId, client, joinAuction, presentation]);
+  }, [auctionId, activityRevision, client, joinAuction, presentation]);
 
   useEffect(() => {
     if (
@@ -676,7 +690,7 @@ export function AuctionApp({ presentation = false }: { presentation?: boolean })
       window.clearTimeout(fallbackRefresh);
       void client.removeChannel(channel);
     };
-  }, [auctionId, client, handleLiveEvent, refreshDashboard, shouldObserveLiveAuction]);
+  }, [auctionId, activityRevision, client, handleLiveEvent, refreshDashboard, shouldObserveLiveAuction]);
 
   useEffect(() => {
     if (!client || !auctionId || auction?.status !== "ended") return;
@@ -693,7 +707,7 @@ export function AuctionApp({ presentation = false }: { presentation?: boolean })
       if (active) setConnection("offline");
     });
     return () => { active = false; };
-  }, [auctionId, auction?.status, client, refreshDashboard]);
+  }, [auctionId, activityRevision, auction?.status, client, refreshDashboard]);
 
   useEffect(() => {
     if (!client) return;

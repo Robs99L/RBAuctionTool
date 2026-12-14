@@ -1,4 +1,5 @@
 import { applyAuctionQueueEvent, type AuctionQueueEvent } from "@/lib/auction-queue";
+import { auctionActivityWasCleared } from "@/lib/auction-activity";
 import { applyAuctionRules, applyLiveAuctionEvents, emptyAuctionLiveState, type LiveAuctionEvent, type LiveParticipantInsert } from "@/lib/auction-live-state";
 import type { DonationTotal } from "@/lib/donation-summary";
 import type { Auction, AuctionLiveState, WinnerReportEntry } from "@/lib/types";
@@ -29,19 +30,27 @@ export function emptyAdminLiveState(): AdminLiveState {
 export function applyAdminLiveEvents(state: AdminLiveState, events: readonly AdminLiveEvent[]): AdminLiveState {
   let auctions = state.auctions;
   let auction = state.auction;
-  const names = { ...state.standings.participantNames, ...state.participantNames };
+  let names = { ...state.standings.participantNames, ...state.participantNames };
+  const clearedIds = new Set<string>();
   for (const event of events) {
     if (event.kind === "queue") {
+      const nextAuction = event.event.kind === "upsert" ? event.event.auction : null;
+      if (nextAuction && auctionActivityWasCleared(
+        auctions.find(item => item.id === nextAuction.id), nextAuction,
+      )) clearedIds.add(nextAuction.id);
       auctions = applyAuctionQueueEvent(auctions, event.event);
       auction = auctions.find(item => item.id === auction?.id) ?? null;
     } else if (event.kind === "participant") {
       names[event.record.id] = event.record.username;
     }
   }
-  const byId = new Map(state.bids.map(bid => [bid.id, bid]));
-  const contacts = new Map(state.bids.map(bid => [bid.participant_id, bid]));
+  const selectedCleared = Boolean(auction && clearedIds.has(auction.id));
+  if (selectedCleared) names = {};
+  const previousBids = selectedCleared ? [] : state.bids;
+  const byId = new Map(previousBids.map(bid => [bid.id, bid]));
+  const contacts = new Map(previousBids.map(bid => [bid.participant_id, bid]));
   for (const event of events) {
-    if (event.kind !== "bid" || event.record.auction_id !== auction?.id || byId.has(event.record.id)) continue;
+    if (event.kind !== "bid" || clearedIds.has(event.record.auction_id) || event.record.auction_id !== auction?.id || byId.has(event.record.id)) continue;
     const record = event.record;
     const contact = contacts.get(record.participant_id);
     byId.set(record.id, {
@@ -55,10 +64,11 @@ export function applyAdminLiveEvents(state: AdminLiveState, events: readonly Adm
     const username = names[bid.participant_id];
     return username && bid.username !== username ? { ...bid, username } : bid;
   }).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id)).slice(0, ADMIN_RECENT_BID_LIMIT);
-  const liveEvents = events.filter((event): event is LiveAuctionEvent => event.kind !== "queue" && event.record.auction_id === auction?.id);
-  const standings = auction ? applyAuctionRules(applyLiveAuctionEvents(state.standings, liveEvents, auction), auction) : emptyAuctionLiveState();
+  const liveEvents = events.filter((event): event is LiveAuctionEvent => event.kind !== "queue" && !clearedIds.has(event.record.auction_id) && event.record.auction_id === auction?.id);
+  const standings = auction ? applyAuctionRules(applyLiveAuctionEvents(selectedCleared ? emptyAuctionLiveState() : state.standings, liveEvents, auction), auction) : emptyAuctionLiveState();
   // One consistent winning-bid basis for selected history, ranks and donation amount.
-  let donationTotals = state.donationTotals;
+  let donationTotals = state.donationTotals.map(total => clearedIds.has(total.auction_id)
+    ? { ...total, bid_count: 0, total_bid_amount: 0 } : total);
   if (auction && state.loadedAuctionId === auction.id) {
     const winners = standings.leaderboard.filter(entry => entry.is_winner);
     const total = {
@@ -68,7 +78,10 @@ export function applyAdminLiveEvents(state: AdminLiveState, events: readonly Adm
     };
     donationTotals = [...donationTotals.filter(item => item.auction_id !== auction.id), total];
   }
-  return { ...state, auctions, auction, bids, donationTotals, participantNames: names, standings };
+  return { ...state, auctions, auction, bids, donationTotals, participantNames: names, standings,
+    loadedAuctionId: selectedCleared ? null : state.loadedAuctionId,
+    winnerReport: state.winnerReport.filter(winner => !clearedIds.has(winner.auction_id)),
+  };
 }
 
 export function replayAdminSnapshot(

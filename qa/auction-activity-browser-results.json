@@ -1,0 +1,17 @@
+{
+  "origin": "http://127.0.0.1:3118",
+  "results": [
+    {
+      "scenario": "Cancellation and missing confirmation leave every bid unchanged",
+      "passed": true
+    },
+    {
+      "scenario": "Event deletion preserves registrations, every event and the other event’s bids across tabs",
+      "passed": true
+    },
+    {
+      "scenario": "Mobile confirmation clears all bids and participants, preserves events and returns participants to registration",
+      "passed": true
+    }
+  ]
+}

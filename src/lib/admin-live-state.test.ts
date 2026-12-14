@@ -12,6 +12,40 @@ const auction: Auction = {
 const baseline = () => ({ ...emptyAdminLiveState(), auctions: [auction], auction, loadedAuctionId: auction.id });
 
 describe("administration live consistency", () => {
+  it("discards old selected-event bids, contacts and winners when activity is cleared in the same delivery burst", () => {
+    const record = { id: "old", auction_id: auction.id, participant_id: "p1", amount: 50, created_at: auction.created_at };
+    const before = applyAdminLiveEvents(baseline(), [{ kind: "bid", record }]);
+    before.participantNames = { p1: "Old bidder" };
+    const next = applyAdminLiveEvents(before, [
+      { kind: "bid", record },
+      { kind: "queue", event: { kind: "upsert", auction: { ...auction, activity_revision: 1 } } },
+      { kind: "bid", record },
+    ]);
+    expect(next.auctions).toHaveLength(1);
+    expect(next.auction?.status).toBe("active");
+    expect(next.bids).toEqual([]);
+    expect(next.standings.leaderboard).toEqual([]);
+    expect(next.participantNames).toEqual({});
+    expect(next.donationTotals[0].total_bid_amount).toBe(0);
+    expect(next.loadedAuctionId).toBeNull();
+    const restored = replayAdminSnapshot({ ...next, loadedAuctionId: auction.id },
+      [{ id: "p1", auction_id: auction.id, username: "Kept bidder" }], []);
+    expect(restored.standings.participantCount).toBe(1);
+    expect(restored.bids).toEqual([]);
+  });
+
+  it("clears another event’s donation total without discarding the selected event’s rankings", () => {
+    const other = { ...auction, id: "other", sort_order: 1 };
+    const before = applyAdminLiveEvents({ ...baseline(), auctions: [auction, other] }, [{ kind: "bid", record: {
+      id: "kept", auction_id: auction.id, participant_id: "p1", amount: 50, created_at: auction.created_at,
+    } }]);
+    before.donationTotals.push({ auction_id: other.id, title: other.title, currency: "EUR", sort_order: 1, bid_count: 1, total_bid_amount: 100 });
+    const next = applyAdminLiveEvents(before, [{ kind: "queue", event: { kind: "upsert", auction: { ...other, activity_revision: 1 } } }]);
+    expect(next.bids).toEqual(before.bids);
+    expect(next.standings).toEqual(before.standings);
+    expect(next.donationTotals.find(total => total.auction_id === other.id)?.total_bid_amount).toBe(0);
+  });
+
   it("keeps lower and equal bids in history without reducing public ranks or donations", () => {
     const record = (id: string, participant_id: string, amount: number, second: number) => ({
       id, auction_id: auction.id, participant_id, amount,

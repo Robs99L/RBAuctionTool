@@ -6,6 +6,7 @@ import { AdminViewHeader } from "@/components/admin-view-header";
 import { AdminEventQueue } from "@/components/admin-event-queue";
 import { AuctionTimer } from "@/components/auction-timer";
 import { AuctionStartNotice } from "@/components/auction-start-notice";
+import { ClearAuctionActivityControl } from "@/components/clear-auction-activity-control";
 import { PresentationEventControl } from "@/components/presentation-event-control";
 import { ResetAuctionControl } from "@/components/reset-auction-control";
 import { applyAdminLiveEvents, emptyAdminLiveState, replayAdminSnapshot, type AdminBid, type AdminLiveEvent, type AdminLiveState } from "@/lib/admin-live-state";
@@ -15,6 +16,7 @@ import { subscribeAuctionBatches, usesAuctionBroadcast } from "@/lib/auction-bro
 import { createRefreshScheduler } from "@/lib/refresh-scheduler";
 import { applyAuctionQueueEvent, moveAuctionInQueue, orderAuctions, selectCurrentAuction, selectPresentationAuction } from "@/lib/auction-queue";
 import { AUCTION_START_COUNTDOWN_SECONDS } from "@/lib/auction-timer";
+import { auctionActivityWasCleared, clearDemoAuctionActivity, type AuctionActivityScope, type ClearAuctionActivityResult } from "@/lib/auction-activity";
 import { selectWinningBids } from "@/lib/auction-winners";
 import { summarizeDonations, type DonationTotal } from "@/lib/donation-summary";
 import { browserDemoMode } from "@/lib/deployment-mode";
@@ -95,6 +97,7 @@ function normalizedAuction(auction: Auction): Auction {
       : Number(auction.maximum_bid_difference),
     winner_count: Number(auction.winner_count ?? 1),
     timer_duration_seconds: Number(auction.timer_duration_seconds ?? 120),
+    activity_revision: Number(auction.activity_revision ?? 0),
     sort_order: Number(auction.sort_order),
   };
 }
@@ -385,6 +388,16 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
     let channel = client
       .channel("admin-auction-dashboard")
       .on("postgres_changes", { event: "*", schema: "public", table: "auctions" }, payload => {
+        if (payload.eventType === "UPDATE" && auctionActivityWasCleared(
+          dashboardRef.current.auctions.find(item => item.id === payload.new.id), normalizedAuction(payload.new as Auction),
+        )) {
+          loadRequestRef.current += 1;
+          loadInFlightRef.current = null;
+          pendingLoadRef.current = null;
+          liveEventsRef.current = [];
+          batcher.cancel();
+          setSnapshotReady(false);
+        }
         accept({ kind: "queue", event: payload.eventType === "DELETE"
           ? { kind: "delete", id: String(payload.old.id) }
           : { kind: "upsert", auction: normalizedAuction(payload.new as Auction) } });
@@ -426,7 +439,7 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
       document.removeEventListener("visibilitychange", whenVisible);
       void client.removeChannel(channel);
     };
-  }, [commitDashboard, load]);
+  }, [commitDashboard, load, auction?.activity_revision]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -678,6 +691,45 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
     onSignedOut();
   }
 
+  async function clearActivity(scope: AuctionActivityScope) {
+    if (saving || (scope === "event" && !auction)) return;
+    const selectedId = auction?.id;
+    setSaving(true);
+    setMessage(null);
+    suppressAuctionRefreshUntilRef.current = Date.now() + 60_000;
+    try {
+      const response = await fetch("/api/admin/activity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope, confirmation: "DELETE", ...(scope === "event" ? { auctionId: selectedId } : {}) }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (response.status === 401) {
+        onSignedOut();
+        return;
+      }
+      const data = await response.json() as ClearAuctionActivityResult & { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "Could not delete auction activity.");
+      loadRequestRef.current += 1;
+      loadInFlightRef.current = null;
+      pendingLoadRef.current = null;
+      liveEventsRef.current = [];
+      liveBatcherRef.current?.cancel();
+      liveRefreshRef.current?.cancel();
+      commitDashboard({ ...emptyAdminLiveState(), auctions: dashboardRef.current.auctions, auction: dashboardRef.current.auction });
+      setSnapshotReady(false);
+      await load(selectedId, true);
+      setMessage({ kind: "success", scope: "reset", text: scope === "all"
+        ? `${data.deletedBidCount} bids and ${data.deletedParticipantCount} participant registrations deleted. All events were kept.`
+        : `${data.deletedBidCount} bids and associated winner data deleted for this event. Events and participant registrations were kept.` });
+    } catch (clearError) {
+      setMessage({ kind: "error", scope: "reset", text: clearError instanceof Error ? clearError.message : "Could not delete auction activity." });
+    } finally {
+      suppressAuctionRefreshUntilRef.current = 0;
+      setSaving(false);
+    }
+  }
+
   function selectAuction(id: string) {
     liveBatcherRef.current?.flush();
     setSnapshotReady(false);
@@ -727,6 +779,7 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
       onQueueAction={(action) => void queueAction(action)}
       onDelete={() => void deleteAuction()}
       onResetDatabase={() => void resetDatabase()}
+      onClearActivity={(scope) => void clearActivity(scope)}
       onImport={(file) => void importEvents(file)}
       onRefresh={() => void load(auction?.id)}
       onSignOut={() => void signOut()}
@@ -1011,6 +1064,14 @@ function DemoAuctionEditor() {
         setForm(emptyForm);
         setMessage({ kind: "success", scope: "reset", text: "All local demo events, registrations, bids and winner data were deleted." });
       }}
+      onClearActivity={(scope) => {
+        if (scope === "event" && !selected) return;
+        commitState(clearDemoAuctionActivity(demoState, scope === "event" ? selected!.id : undefined));
+        if (scope === "all") clearDemoParticipantId();
+        setMessage({ kind: "success", scope: "reset", text: scope === "all"
+          ? "All local demo bids and participants were deleted. All events were kept."
+          : "This demo event’s bids were deleted. Events and participant registrations were kept." });
+      }}
       onFormChange={setForm}
       onSelect={(id) => {
         const next = demoState.auctions.find((item) => item.id === id) ?? null;
@@ -1076,6 +1137,7 @@ function AuctionManagerView({
   onSignOut,
   onReset,
   onResetDatabase,
+  onClearActivity,
 }: {
   auctions: Auction[];
   auction: Auction | null;
@@ -1102,6 +1164,7 @@ function AuctionManagerView({
   onSignOut?: () => void;
   onReset?: () => void;
   onResetDatabase: () => void;
+  onClearActivity: (scope: AuctionActivityScope) => void;
 }) {
   const auctionKey = auction?.id ?? "new";
   const [selectedImage, setSelectedImage] = useState<{ auctionKey: string; file: File } | null>(null);
@@ -1191,6 +1254,7 @@ function AuctionManagerView({
             )}
             {!demo && <a className="text-link inline-flex min-h-11 items-center" href="/api/admin/export">Export winners</a>}
             {onSignOut && <button className="text-link min-h-11" onClick={onSignOut}>Sign out</button>}
+            <ClearAuctionActivityControl scope="all" disabled={saving || auctions.length === 0} demo={demo} onClear={() => onClearActivity("all")} />
             <ResetAuctionControl eventCount={auctions.length} saving={saving} demo={demo} onReset={() => {
               setSelectedImage(null);
               onResetDatabase();
@@ -1236,6 +1300,7 @@ function AuctionManagerView({
                   <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving || selectedIndex <= 0} onClick={() => onQueueAction("move_up")}>Move up</button>
                   <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving || selectedIndex >= auctions.length - 1} onClick={() => onQueueAction("move_down")}>Move down</button>
                   <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving} onClick={() => onQueueAction("duplicate")}>Duplicate</button>
+                  <ClearAuctionActivityControl key={auction.id} scope="event" eventTitle={auction.title} disabled={saving} demo={demo} onClear={() => onClearActivity("event")} />
                   {auction.status === "upcoming" && (
                     <button type="button" className="btn-danger w-full sm:w-auto" disabled={saving} onClick={() => setConfirmation("delete")}>Delete</button>
                   )}
