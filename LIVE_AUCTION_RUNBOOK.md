@@ -2,7 +2,7 @@
 
 Use a separate Supabase staging project for rehearsal. Never run the automated load test against the production event.
 
-The batch transport and rehearsal tooling are implemented locally. The hosted project has not received the new migrations, and batching remains disabled until the activation checks below succeed. Hundreds of concurrent bids have not yet been validated against hosted Supabase.
+The batch transport and rehearsal tooling are implemented locally. Verify the hosted installation with the checks below before enabling batching. Hundreds of concurrent bids have not yet been validated against hosted Supabase.
 
 ## One-time production setup
 
@@ -10,6 +10,7 @@ The batch transport and rehearsal tooling are implemented locally. The hosted pr
 2. Under **Authentication → Rate Limits**, set **Anonymous sign-ins** to at least `600` per hour per public venue IP, including presentation/admin sessions and reconnect headroom. Also inspect the sign-up/sign-in bucket used by `/auth/v1/user` and the `/auth/v1/token` refresh bucket: defaults of 30 and 150 requests per five minutes can block session checks for a room sharing one IP. Raising the anonymous limit alone does not change these buckets. Verify the effective burst capacity with the planned arrival/reload pattern; seek higher project limits or stagger entry if necessary.
 3. Enable anonymous sign-ins. Consider CAPTCHA or an upstream venue-only access rule to offset the higher sign-in allowance.
 4. Apply every migration in filename order, including `20261022075657_optimize_live_auction_scale.sql`, `20261022183551_extend_auction_start_countdown.sql`, `20261112081938_allow_any_positive_bid.sql` and `20261112092653_batch_auction_broadcast.sql`. A project dashboard URL or service-role API key alone cannot apply SQL migrations; use SQL Editor or an authorized CLI/database connection.
+   If SQL Editor reports `42P07` because `auction_live_outbox` already exists, use [`20261214205526_repair_auction_broadcast_setup.sql`](supabase/migrations/20261214205526_repair_auction_broadcast_setup.sql). Run the entire file. It can be repeated after a full or partial installation, preserves application data and pending notifications, restores the owned functions/triggers/policies and activates the single named Cron job. Its final queries check the installation; verify actual delivery separately below. Apply it before the event while traffic is quiet; it locks application tables briefly and rolls back on a lock timeout.
 5. Confirm `auctions`, `bids`, and `participants` are in **Database → Pipelines → Realtime**.
 6. Run Supabase Security, Performance, and Health Advisors and resolve every error-level finding.
 7. Complete the batch activation checks below, configure Production environment variables in Netlify, set `NEXT_PUBLIC_BATCHED_REALTIME=true`, and redeploy. This flag is embedded at build time. Until the checks pass, leave it `false`.

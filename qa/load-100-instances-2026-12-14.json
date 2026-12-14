@@ -1,0 +1,358 @@
+{
+  "started": "2026-12-14T17:56:06.182Z",
+  "passed": true,
+  "requestedParticipants": 100,
+  "sourceCommit": "a7b908d90a74b7c0640d15469d0ef5e8961137a2",
+  "nextVersion": "16.5.0",
+  "mode": "Isolated local production build, separate browser origins, real HTTP/WebSocket connections, real application SQL in PGlite",
+  "limits": [
+    "Auth, PostgREST, Realtime and Cron use local adapters.",
+    "PGlite serializes database requests on one connection; this is not a multi-connection Postgres load measurement.",
+    "A production Webpack build and reduced-motion browser settings keep 200 tabs affordable on one computer.",
+    "No measurement of hosted Supabase/Netlify quotas, anonymous IP limits or service throughput."
+  ],
+  "phases": [
+    {
+      "name": "Preparing an isolated build",
+      "at": "2026-12-14T17:56:06.345Z",
+      "label": "before build",
+      "freeGiB": 12.24,
+      "rssMiB": 55.97
+    },
+    {
+      "name": "Production fixture build passed",
+      "at": "2026-12-14T20:36:23.738Z"
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-14T20:36:44.635Z",
+      "count": 10,
+      "label": "10 tabs",
+      "freeGiB": 11.01,
+      "rssMiB": 301.64
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-14T20:37:04.807Z",
+      "count": 20,
+      "label": "20 tabs",
+      "freeGiB": 10.93,
+      "rssMiB": 301.78
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-14T20:37:09.775Z",
+      "count": 30,
+      "label": "30 tabs",
+      "freeGiB": 10.78,
+      "rssMiB": 304.41
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-14T20:37:15.151Z",
+      "count": 40,
+      "label": "40 tabs",
+      "freeGiB": 10.71,
+      "rssMiB": 304.63
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-14T20:37:20.588Z",
+      "count": 50,
+      "label": "50 tabs",
+      "freeGiB": 10.64,
+      "rssMiB": 307.99
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-14T20:37:26.884Z",
+      "count": 60,
+      "label": "60 tabs",
+      "freeGiB": 10.48,
+      "rssMiB": 308.67
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-14T20:37:30.638Z",
+      "count": 70,
+      "label": "70 tabs",
+      "freeGiB": 10.39,
+      "rssMiB": 308.78
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-14T20:37:35.998Z",
+      "count": 80,
+      "label": "80 tabs",
+      "freeGiB": 10.28,
+      "rssMiB": 310.21
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-14T20:37:39.833Z",
+      "count": 90,
+      "label": "90 tabs",
+      "freeGiB": 10.23,
+      "rssMiB": 310.57
+    },
+    {
+      "name": "Participant tabs ready",
+      "at": "2026-12-14T20:37:43.937Z",
+      "count": 100,
+      "label": "100 tabs",
+      "freeGiB": 10.04,
+      "rssMiB": 315.22
+    },
+    {
+      "name": "Independent sessions and registration passed",
+      "at": "2026-12-14T20:37:52.134Z",
+      "participants": 100,
+      "nativeSockets": 102,
+      "online": 102,
+      "joinWallMs": 7766.53
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-14T20:37:57.879Z",
+      "round": 1,
+      "accepted": 100,
+      "submissionToAllReceiptsMs": 5536.6,
+      "allRankingsWallMs": 5641.7
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-14T20:38:03.683Z",
+      "round": 2,
+      "accepted": 100,
+      "submissionToAllReceiptsMs": 5069.48,
+      "allRankingsWallMs": 5154.47
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-14T20:38:08.177Z",
+      "round": 3,
+      "accepted": 100,
+      "submissionToAllReceiptsMs": 3603.25,
+      "allRankingsWallMs": 3693.21
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-14T20:38:12.520Z",
+      "round": 4,
+      "accepted": 100,
+      "submissionToAllReceiptsMs": 3411.2,
+      "allRankingsWallMs": 3649.68
+    },
+    {
+      "name": "Forced local network disconnects",
+      "at": "2026-12-14T20:38:13.179Z",
+      "clients": 20,
+      "closedSockets": 20
+    },
+    {
+      "name": "Bid round passed",
+      "at": "2026-12-14T20:38:34.714Z",
+      "round": 5,
+      "accepted": 100,
+      "submissionToAllReceiptsMs": 6498.44,
+      "allRankingsWallMs": 6741.32
+    },
+    {
+      "name": "Admin and presentation rankings passed",
+      "at": "2026-12-14T20:38:35.628Z",
+      "adminRanks": 100,
+      "presentationRanks": 10
+    },
+    {
+      "name": "All rankings and reconnects consistent",
+      "at": "2026-12-14T20:38:35.632Z",
+      "matchingParticipantRankings": 100,
+      "peakSimultaneousBidRequests": 100,
+      "socketsAfterRecovery": 102
+    },
+    {
+      "name": "Winner CSV export passed",
+      "at": "2026-12-14T20:38:41.861Z",
+      "winners": 10
+    },
+    {
+      "name": "Final results passed",
+      "at": "2026-12-14T20:38:41.861Z",
+      "finalDialogs": 100,
+      "winners": 10,
+      "storedBids": 500,
+      "finalResultWallMs": 6228.97
+    }
+  ],
+  "failures": [],
+  "resources": [
+    {
+      "label": "before build",
+      "freeGiB": 12.24,
+      "rssMiB": 55.97
+    },
+    {
+      "label": "10 tabs",
+      "freeGiB": 11.01,
+      "rssMiB": 301.64
+    },
+    {
+      "label": "20 tabs",
+      "freeGiB": 10.93,
+      "rssMiB": 301.78
+    },
+    {
+      "label": "30 tabs",
+      "freeGiB": 10.78,
+      "rssMiB": 304.41
+    },
+    {
+      "label": "40 tabs",
+      "freeGiB": 10.71,
+      "rssMiB": 304.63
+    },
+    {
+      "label": "50 tabs",
+      "freeGiB": 10.64,
+      "rssMiB": 307.99
+    },
+    {
+      "label": "60 tabs",
+      "freeGiB": 10.48,
+      "rssMiB": 308.67
+    },
+    {
+      "label": "70 tabs",
+      "freeGiB": 10.39,
+      "rssMiB": 308.78
+    },
+    {
+      "label": "80 tabs",
+      "freeGiB": 10.28,
+      "rssMiB": 310.21
+    },
+    {
+      "label": "90 tabs",
+      "freeGiB": 10.23,
+      "rssMiB": 310.57
+    },
+    {
+      "label": "100 tabs",
+      "freeGiB": 10.04,
+      "rssMiB": 315.22
+    },
+    {
+      "label": "finish",
+      "freeGiB": 9.19,
+      "rssMiB": 342.11
+    }
+  ],
+  "bidRounds": [
+    {
+      "round": 1,
+      "accepted": 100,
+      "submissionToAllReceiptsMs": 5536.6,
+      "allRankingsWallMs": 5641.7
+    },
+    {
+      "round": 2,
+      "accepted": 100,
+      "submissionToAllReceiptsMs": 5069.48,
+      "allRankingsWallMs": 5154.47
+    },
+    {
+      "round": 3,
+      "accepted": 100,
+      "submissionToAllReceiptsMs": 3603.25,
+      "allRankingsWallMs": 3693.21
+    },
+    {
+      "round": 4,
+      "accepted": 100,
+      "submissionToAllReceiptsMs": 3411.2,
+      "allRankingsWallMs": 3649.68
+    },
+    {
+      "round": 5,
+      "accepted": 100,
+      "submissionToAllReceiptsMs": 6498.44,
+      "allRankingsWallMs": 6741.32
+    }
+  ],
+  "clientBidRpcMs": {
+    "count": 500,
+    "p50": 1590.3,
+    "p95": 4427.5,
+    "max": 4646.5
+  },
+  "gatewayRpcMs": {
+    "get_auction_dashboard": {
+      "count": 339,
+      "p50": 21.74,
+      "p95": 44.44,
+      "max": 106.43
+    },
+    "get_auction_donation_totals": {
+      "count": 11,
+      "p50": 15.82,
+      "p95": 50.12,
+      "max": 50.12
+    },
+    "get_auction_winner_report": {
+      "count": 12,
+      "p50": 11.57,
+      "p95": 61.75,
+      "max": 61.75
+    },
+    "get_auction_admin_bids": {
+      "count": 11,
+      "p50": 25.41,
+      "p95": 56.78,
+      "max": 56.78
+    },
+    "join_auction_with_contact": {
+      "count": 100,
+      "p50": 11.75,
+      "p95": 30.78,
+      "max": 49.85
+    },
+    "place_bid": {
+      "count": 500,
+      "p50": 1174.01,
+      "p95": 3157.42,
+      "max": 3338.66
+    }
+  },
+  "metrics": {
+    "httpRequests": 2590,
+    "activeRequests": 0,
+    "peakRequests": 100,
+    "activeBidRequests": 0,
+    "peakBidRequests": 100,
+    "acceptedBids": 500,
+    "registrations": 100,
+    "peakSockets": 102,
+    "socketConnections": 122,
+    "broadcastFrames": 516,
+    "batchCount": 8,
+    "authUsers": 102,
+    "routeCounts": {
+      "OPTIONS /rest/v1/auctions": 128,
+      "GET /rest/v1/auctions": 192,
+      "OPTIONS /auth/v1/signup": 102,
+      "POST /auth/v1/signup": 102,
+      "OPTIONS /rest/v1/rpc/get_auction_dashboard": 296,
+      "POST /rest/v1/rpc/get_auction_dashboard": 339,
+      "POST /rest/v1/rpc/get_auction_donation_totals": 11,
+      "POST /rest/v1/rpc/get_auction_winner_report": 12,
+      "POST /rest/v1/rpc/get_auction_admin_bids": 11,
+      "OPTIONS /auth/v1/user": 101,
+      "GET /auth/v1/user": 101,
+      "OPTIONS /rest/v1/rpc/join_auction_with_contact": 100,
+      "POST /rest/v1/rpc/join_auction_with_contact": 100,
+      "OPTIONS /rest/v1/rpc/place_bid": 495,
+      "POST /rest/v1/rpc/place_bid": 500
+    }
+  },
+  "finished": "2026-12-14T20:38:41.902Z"
+}
