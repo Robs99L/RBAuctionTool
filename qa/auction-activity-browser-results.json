@@ -18,7 +18,11 @@
       "passed": true
     },
     {
-      "scenario": "Mobile reopening can be cancelled and starts a fresh round on all tabs after deletion",
+      "scenario": "Mobile reopening can be cancelled and returns the event to upcoming without changing the active event or presentation",
+      "passed": true
+    },
+    {
+      "scenario": "A separate event start begins its countdown and updates the presentation after reopening",
       "passed": true
     }
   ]

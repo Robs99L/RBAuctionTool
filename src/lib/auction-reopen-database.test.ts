@@ -32,37 +32,44 @@ describe("reopening a cleared event in PostgreSQL", () => {
   const reopen = (id: string | null = eventIds[0]) => db.query<Record<string, unknown>>("select * from public.reopen_auction($1)", [id]);
   const eventRows = async () => (await db.query<{ event: Record<string, unknown> }>("select to_jsonb(a) as event from public.auctions a order by id")).rows;
 
-  it("reopens only a cleared ended event, keeps its people/settings, and finalizes another active event", async () => {
+  it("returns a cleared ended event to upcoming and preserves its people/settings and another active event", async () => {
     await clear();
     const before = await eventRows();
     const participants = (await db.query("select * from public.participants order by id")).rows;
     const contacts = (await db.query("select * from private.participant_contacts order by participant_id")).rows;
     await db.exec("set local role service_role");
     const result = (await reopen()).rows[0];
-    expect(result).toMatchObject({ id: eventIds[0], status: "active", ends_at: null, presentation_selected: true, activity_revision: 1 });
-    const countdown = Date.parse(String(result.starts_at)) - Date.now();
-    expect(countdown).toBeGreaterThan(10_000);
-    expect(countdown).toBeLessThanOrEqual(15_000);
+    expect(result).toMatchObject({ id: eventIds[0], status: "upcoming", starts_at: null, ends_at: null,
+      presentation_selected: before[0].event.presentation_selected, activity_revision: 1 });
     await db.exec("set local role postgres");
     const after = await eventRows();
     const settings = (row: { event: Record<string, unknown> }) => {
       const event = { ...row.event };
-      for (const key of ["status", "starts_at", "ends_at", "presentation_selected", "updated_at"]) delete event[key];
+      for (const key of ["status", "starts_at", "ends_at", "updated_at"]) delete event[key];
       return event;
     };
     expect(settings(after[0])).toEqual(settings(before[0]));
+    expect(after[1]).toEqual(before[1]);
     expect(after[2]).toEqual(before[2]);
-    expect((await db.query("select status, presentation_selected from public.auctions where id = $1", [eventIds[1]])).rows[0]).toEqual({ status: "ended", presentation_selected: false });
     expect((await db.query("select * from public.participants order by id")).rows).toEqual(participants);
     expect((await db.query("select * from private.participant_contacts order by participant_id")).rows).toEqual(contacts);
-    expect((await db.query("select auction_id, winning_amount from public.auction_winners")).rows).toEqual([{ auction_id: eventIds[1], winning_amount: "60.00" }]);
-    expect((await db.query("select * from public.get_auction_winner_report()")).rows).toHaveLength(1);
+    expect((await db.query("select * from public.auction_winners")).rows).toEqual([]);
+    expect((await db.query("select * from public.get_auction_winner_report()")).rows).toEqual([]);
   });
 
-  it("allows a new bidding round and records only its new winners", async () => {
+  it("accepts new bids only after a separate start and its countdown, then records new winners", async () => {
     await clear();
     await reopen();
     await db.query("select set_config('request.jwt.claim.sub', $1, true)", [userId]);
+    await db.exec("set local role authenticated; savepoint countdown_bid");
+    await expect(db.query("select * from public.place_bid($1, 70)", [eventIds[0]])).rejects.toThrow("not accepting bids");
+    await db.exec("rollback to savepoint countdown_bid; release savepoint countdown_bid; set local role service_role");
+    await db.query("select public.activate_auction($1)", [eventIds[0]]);
+    const started = (await db.query<{ starts_at: string; status: string }>("select starts_at, status from public.auctions where id = $1", [eventIds[0]])).rows[0];
+    expect(started.status).toBe("active");
+    const countdown = Date.parse(started.starts_at) - Date.now();
+    expect(countdown).toBeGreaterThan(10_000);
+    expect(countdown).toBeLessThanOrEqual(15_000);
     await db.exec("set local role authenticated; savepoint countdown_bid");
     await expect(db.query("select * from public.place_bid($1, 70)", [eventIds[0]])).rejects.toThrow("not accepting bids");
     await db.exec("rollback to savepoint countdown_bid; release savepoint countdown_bid; set local role service_role");
@@ -77,7 +84,7 @@ describe("reopening a cleared event in PostgreSQL", () => {
   it("also reopens after the global bids-and-participants deletion", async () => {
     await clear(null);
     await db.exec("set local role service_role");
-    expect((await reopen()).rows[0].status).toBe("active");
+    expect((await reopen()).rows[0]).toMatchObject({ status: "upcoming", starts_at: null, ends_at: null });
     expect((await db.query("select id from public.participants")).rows).toEqual([]);
   });
 
@@ -114,10 +121,10 @@ describe("reopening a cleared event in PostgreSQL", () => {
     await db.exec("rollback to savepoint rejected_reopen; release savepoint rejected_reopen");
   });
 
-  it("rolls back preparation and the other event’s finalization if activation fails", async () => {
+  it("rolls back reopening without changing another event when the reset fails", async () => {
     await clear();
     await db.exec(`create function public.fail_test_reopen() returns trigger language plpgsql as $$
-      begin if old.status = 'upcoming' and new.status = 'active' then raise exception 'Test reopen failure'; end if; return new; end; $$;
+      begin if old.status = 'ended' and new.status = 'upcoming' then raise exception 'Test reopen failure'; end if; return new; end; $$;
       create trigger fail_test_reopen before update on public.auctions for each row execute function public.fail_test_reopen();`);
     const before = await eventRows();
     await db.exec("savepoint rejected_reopen");
@@ -129,7 +136,7 @@ describe("reopening a cleared event in PostgreSQL", () => {
 
   it("can install repeatedly without reopening or deleting existing data", async () => {
     const before = await eventRows();
-    const migration = await readFile(new URL("../../supabase/migrations/20261214173108_reopen_cleared_auction.sql", import.meta.url), "utf8");
+    const migration = await readFile(new URL("../../supabase/migrations/20261214174342_reopen_without_start.sql", import.meta.url), "utf8");
     await db.exec(migration);
     await db.exec(migration);
     expect(await eventRows()).toEqual(before);

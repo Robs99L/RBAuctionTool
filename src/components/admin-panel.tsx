@@ -519,9 +519,11 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
       const data = (await response.json()) as { auction?: Auction; error?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not update the auction status.");
       await load(auction.id);
-      setMessage(action !== "end"
+      setMessage(action === "start"
         ? { kind: "start", auctionId: auction.id }
-        : { kind: "success", text: "Bidding for this event has ended." });
+        : { kind: "success", text: action === "reopen"
+          ? "Event reopened. Choose Start this event when you are ready to begin bidding."
+          : "Bidding for this event has ended." });
     } catch (statusError) {
       setMessage({ kind: "error", text: statusError instanceof Error ? statusError.message : "Could not update the auction status." });
     } finally {
@@ -967,7 +969,7 @@ function DemoAuctionEditor() {
     if (action === "reopen") {
       try {
         commitState(reopenDemoAuction(demoState, selected.id));
-        setMessage({ kind: "start", auctionId: selected.id });
+        setMessage({ kind: "success", text: "Event reopened. Choose Start this event when you are ready to begin bidding." });
       } catch (error) {
         setMessage({ kind: "error", text: error instanceof Error ? error.message : "Could not reopen this event." });
       }
@@ -1533,7 +1535,7 @@ function AuctionManagerView({
               {confirmation === "start"
                 ? `Starting this event ends any currently active event, locks its auction rules, and begins a public ${AUCTION_START_COUNTDOWN_SECONDS}-second countdown before bidding opens.`
                 : confirmation === "reopen"
-                  ? `Reopening this event keeps its participants and settings, ends any currently active event, and begins a public ${AUCTION_START_COUNTDOWN_SECONDS}-second countdown before bidding opens. All bids for this event must have been deleted.`
+                  ? "Reopening returns this event to upcoming and keeps its participants and settings. Choose Start this event separately when you are ready to begin bidding. All bids for this event must have been deleted."
                   : confirmation === "end"
                   ? "The final winners will be recorded immediately. Reopening requires deleting this event’s bids and results first."
                   : "Only an upcoming event without registrations or bids can be deleted."}

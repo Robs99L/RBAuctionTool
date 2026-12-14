@@ -116,7 +116,7 @@ describe("administrator presentation action", () => {
 
 describe("administrator event reopening", () => {
   it("uses only the server reopening transaction and returns the updated event", async () => {
-    const reopened = { id: "next", status: "active", starts_at: "2026-12-14T18:00:15Z", ends_at: null };
+    const reopened = { id: "next", status: "upcoming", starts_at: null, ends_at: null };
     const query = { select: vi.fn(), eq: vi.fn(), single: vi.fn().mockResolvedValue({ data: reopened, error: null }) };
     query.select.mockReturnValue(query);
     query.eq.mockReturnValue(query);

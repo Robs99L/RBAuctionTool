@@ -171,7 +171,7 @@ try {
   await select(admin, state.auctions[1].title);
   await click(admin, "Reopen this event");
   await waitFor(admin, "Boolean(document.querySelector('[role=alertdialog]'))", "Reopening confirmation");
-  assert(await admin.evaluate("document.querySelector('[role=alertdialog]').innerText.includes('15-second countdown')"));
+  assert(await admin.evaluate("document.querySelector('[role=alertdialog]').innerText.includes('Choose Start this event separately')"));
   assert(await admin.evaluate(`(() => {
     const dialog = document.querySelector('[role=alertdialog]').getBoundingClientRect();
     return dialog.left >= 0 && dialog.right <= innerWidth && dialog.top >= 0 && dialog.bottom <= innerHeight;
@@ -182,16 +182,31 @@ try {
   await click(admin, "Reopen event");
   await waitFor(admin, "!document.querySelector('[role=alertdialog]')", "Reopening completed");
   const reopened = await readState(admin);
-  assert.equal(reopened.auctions[1].status, "active");
+  assert.equal(reopened.auctions[1].status, "upcoming");
+  assert.equal(reopened.auctions[1].starts_at, null);
   assert.equal(reopened.auctions[1].ends_at, null);
-  assert.equal(reopened.auctions[1].presentation_selected, true);
-  assert(Date.parse(reopened.auctions[1].starts_at) > Date.now());
-  assert.equal(reopened.auctions[0].status, "ended");
-  assert.equal(reopened.auctions[2].status, "upcoming");
+  assert.equal(reopened.auctions[1].presentation_selected, afterAll.auctions[1].presentation_selected);
+  assert.deepEqual(reopened.auctions[0], afterAll.auctions[0]);
+  assert.deepEqual(reopened.auctions[2], afterAll.auctions[2]);
   assert.deepEqual(reopened.participants, []);
   assert.deepEqual(reopened.bids, []);
+  await waitFor(admin, "[...document.querySelectorAll('button')].some(button => button.innerText.trim() === 'Start this event' && !button.disabled)", "Separate start available");
+  assert(await admin.evaluate("document.body.innerText.includes('Event reopened. Choose Start this event')"));
+  assert.equal(await presentation.evaluate("document.getElementById('presentation-event-title')?.innerText"), state.auctions[0].title);
+  pass("Mobile reopening can be cancelled and returns the event to upcoming without changing the active event or presentation");
+
+  await click(admin, "Start this event");
+  await waitFor(admin, "Boolean(document.querySelector('[role=alertdialog]'))", "Separate start confirmation");
+  assert(await admin.evaluate("document.querySelector('[role=alertdialog]').innerText.includes('15-second countdown')"));
+  await click(admin, "Start event");
+  await waitFor(admin, "!document.querySelector('[role=alertdialog]')", "Separate start completed");
+  const started = await readState(admin);
+  assert.equal(started.auctions[1].status, "active");
+  assert.equal(started.auctions[1].presentation_selected, true);
+  assert(Date.parse(started.auctions[1].starts_at) > Date.now());
+  assert.equal(started.auctions[0].status, "ended");
   await waitFor(presentation, `document.getElementById('presentation-event-title')?.innerText === ${JSON.stringify(state.auctions[1].title)}`, "Reopened event on presentation");
-  pass("Mobile reopening can be cancelled and starts a fresh round on all tabs after deletion");
+  pass("A separate event start begins its countdown and updates the presentation after reopening");
 } finally {
   await writeFile("qa/auction-activity-browser-results.json", JSON.stringify({ origin, results }, null, 2) + "\n");
   for (const page of pages) page.socket.close();
