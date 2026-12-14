@@ -16,7 +16,7 @@ import { subscribeAuctionBatches, usesAuctionBroadcast } from "@/lib/auction-bro
 import { createRefreshScheduler } from "@/lib/refresh-scheduler";
 import { applyAuctionQueueEvent, moveAuctionInQueue, orderAuctions, selectCurrentAuction, selectPresentationAuction } from "@/lib/auction-queue";
 import { AUCTION_START_COUNTDOWN_SECONDS } from "@/lib/auction-timer";
-import { auctionActivityWasCleared, clearDemoAuctionActivity, type AuctionActivityScope, type ClearAuctionActivityResult } from "@/lib/auction-activity";
+import { auctionActivityWasCleared, clearDemoAuctionActivity, reopenDemoAuction, type AuctionActivityScope, type ClearAuctionActivityResult } from "@/lib/auction-activity";
 import { selectWinningBids } from "@/lib/auction-winners";
 import { summarizeDonations, type DonationTotal } from "@/lib/donation-summary";
 import { browserDemoMode } from "@/lib/deployment-mode";
@@ -506,7 +506,7 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
     }
   }
 
-  async function changeStatus(action: "start" | "end") {
+  async function changeStatus(action: "start" | "end" | "reopen") {
     if (!auction || saving) return;
     setSaving(true);
     setMessage(null);
@@ -519,7 +519,7 @@ function AuctionEditor({ onSignedOut }: { onSignedOut: () => void }) {
       const data = (await response.json()) as { auction?: Auction; error?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not update the auction status.");
       await load(auction.id);
-      setMessage(action === "start"
+      setMessage(action !== "end"
         ? { kind: "start", auctionId: auction.id }
         : { kind: "success", text: "Bidding for this event has ended." });
     } catch (statusError) {
@@ -962,8 +962,17 @@ function DemoAuctionEditor() {
     setMessage({ kind: "success", text: selected ? "Demo event saved." : "Demo event added to the queue." });
   }
 
-  function changeStatus(action: "start" | "end") {
+  function changeStatus(action: "start" | "end" | "reopen") {
     if (!demoState || !selected) return;
+    if (action === "reopen") {
+      try {
+        commitState(reopenDemoAuction(demoState, selected.id));
+        setMessage({ kind: "start", auctionId: selected.id });
+      } catch (error) {
+        setMessage({ kind: "error", text: error instanceof Error ? error.message : "Could not reopen this event." });
+      }
+      return;
+    }
     const now = new Date().toISOString();
     const scheduledStart = new Date(
       Date.now() + AUCTION_START_COUNTDOWN_SECONDS * 1000,
@@ -1154,7 +1163,7 @@ function AuctionManagerView({
   onSelect: (id: string) => void;
   onNew: () => void;
   onSave: (event: FormEvent<HTMLFormElement>) => void;
-  onStatusChange: (action: "start" | "end") => void;
+  onStatusChange: (action: "start" | "end" | "reopen") => void;
   onPresent: () => void;
   onStartAuction: () => void;
   onQueueAction: (action: "move_up" | "move_down" | "duplicate") => void;
@@ -1191,7 +1200,7 @@ function AuctionManagerView({
   const hasActiveAuction = auctions.some(item => item.status === "active");
   const selectedIndex = auction ? auctions.findIndex((item) => item.id === auction.id) : -1;
   const editorRef = useRef<HTMLElement>(null);
-  const [confirmation, setConfirmation] = useState<"start" | "end" | "delete" | null>(null);
+  const [confirmation, setConfirmation] = useState<"start" | "end" | "reopen" | "delete" | null>(null);
 
   const rankedBidders = useMemo<LeaderboardEntry[]>(() => {
     if (!auction) return [];
@@ -1423,6 +1432,12 @@ function AuctionManagerView({
                 {auction?.status === "active" && (
                   <button type="button" className="btn-danger w-full sm:w-auto" disabled={saving} onClick={() => setConfirmation("end")}>End bidding</button>
                 )}
+                {auction?.status === "ended" && (
+                  <>
+                    <button type="button" className="btn-secondary w-full sm:w-auto" disabled={saving || bids.length > 0 || rankedBidders.length > 0 || selectedWinnerReport.length > 0} onClick={() => setConfirmation("reopen")}>Reopen this event</button>
+                    {(bids.length > 0 || rankedBidders.length > 0 || selectedWinnerReport.length > 0) && <p className="text-xs text-ink/60">Delete all bids for this event before reopening it.</p>}
+                  </>
+                )}
               </div>
             </form>
           </section>
@@ -1512,20 +1527,23 @@ function AuctionManagerView({
             aria-describedby="confirmation-description"
           >
             <h2 id="confirmation-title" className="text-xl font-semibold">
-              {confirmation === "start" ? "Start this event?" : confirmation === "end" ? "End bidding now?" : "Delete this event?"}
+              {confirmation === "start" ? "Start this event?" : confirmation === "reopen" ? "Reopen this event?" : confirmation === "end" ? "End bidding now?" : "Delete this event?"}
             </h2>
             <p id="confirmation-description" className="mt-3 leading-6 text-ink/60">
               {confirmation === "start"
                 ? `Starting this event ends any currently active event, locks its auction rules, and begins a public ${AUCTION_START_COUNTDOWN_SECONDS}-second countdown before bidding opens.`
-                : confirmation === "end"
-                  ? "The final winners will be recorded immediately. This action cannot be reversed."
+                : confirmation === "reopen"
+                  ? `Reopening this event keeps its participants and settings, ends any currently active event, and begins a public ${AUCTION_START_COUNTDOWN_SECONDS}-second countdown before bidding opens. All bids for this event must have been deleted.`
+                  : confirmation === "end"
+                  ? "The final winners will be recorded immediately. Reopening requires deleting this event’s bids and results first."
                   : "Only an upcoming event without registrations or bids can be deleted."}
             </p>
             <div className="mt-6 grid gap-3 sm:flex sm:justify-end">
               <button type="button" className="btn-secondary w-full sm:w-auto" autoFocus onClick={() => setConfirmation(null)}>Cancel</button>
               <button
                 type="button"
-                className={`${confirmation === "start" ? "btn-primary" : "btn-danger"} w-full sm:w-auto`}
+                className={`${confirmation === "start" || confirmation === "reopen" ? "btn-primary" : "btn-danger"} w-full sm:w-auto`}
+                disabled={saving || (confirmation === "reopen" && (bids.length > 0 || rankedBidders.length > 0 || selectedWinnerReport.length > 0))}
                 onClick={() => {
                   const action = confirmation;
                   setConfirmation(null);
@@ -1533,7 +1551,7 @@ function AuctionManagerView({
                   else onStatusChange(action);
                 }}
               >
-                {confirmation === "start" ? "Start event" : confirmation === "end" ? "End bidding" : "Delete event"}
+                {confirmation === "start" ? "Start event" : confirmation === "reopen" ? "Reopen event" : confirmation === "end" ? "End bidding" : "Delete event"}
               </button>
             </div>
           </section>

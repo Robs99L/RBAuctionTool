@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auctionActivityWasCleared, clearDemoAuctionActivity } from "./auction-activity";
+import { auctionActivityWasCleared, clearDemoAuctionActivity, reopenDemoAuction } from "./auction-activity";
 import { createDemoAuctionState } from "./demo-auction";
 
 describe("local demo activity deletion", () => {
@@ -26,5 +26,30 @@ describe("local demo activity deletion", () => {
     expect(auctionActivityWasCleared(auction, { ...auction, activity_revision: 1 })).toBe(true);
     expect(auctionActivityWasCleared(auction, { ...auction, id: "other", activity_revision: 1 })).toBe(false);
     expect(auctionActivityWasCleared(null, auction)).toBe(false);
+  });
+  it("reopens a cleared ended demo event with a new countdown and preserved participants", () => {
+    const state = createDemoAuctionState();
+    const event = { ...state.auctions[1], status: "ended" as const, ends_at: "2026-12-14T17:00:00Z" };
+    state.auctions[1] = event;
+    const now = Date.parse("2026-12-14T18:00:00Z");
+    const next = reopenDemoAuction(state, event.id, now);
+    expect(next.auctions[1]).toEqual({ ...event, status: "active", starts_at: "2026-12-14T18:00:15.000Z", ends_at: null, presentation_selected: true });
+    expect(next.auctions[0]).toMatchObject({ status: "ended", ends_at: "2026-12-14T18:00:00.000Z", presentation_selected: false });
+    expect(next.bids).toBe(state.bids);
+    expect(next.participants).toBe(state.participants);
+    expect(next.auctions[2]).toEqual({ ...state.auctions[2], presentation_selected: false });
+  });
+  it("requires deletion of every bid in the selected demo event before reopening", () => {
+    const state = createDemoAuctionState();
+    state.auctions[0].status = "ended";
+    expect(() => reopenDemoAuction(state, state.auctions[0].id)).toThrow("Delete all bids");
+    const cleared = clearDemoAuctionActivity(state, state.auctions[0].id);
+    expect(reopenDemoAuction(cleared, state.auctions[0].id).auctions[0].status).toBe("active");
+  });
+  it("rejects upcoming, active and missing demo events", () => {
+    const state = createDemoAuctionState();
+    for (const id of [state.auctions[0].id, state.auctions[1].id, "missing"]) {
+      expect(() => reopenDemoAuction(state, id)).toThrow("Only an ended event");
+    }
   });
 });

@@ -86,6 +86,12 @@ export function publicAdminError(error: unknown, fallback: string) {
   if (message.includes("Only an upcoming auction event can be started")) {
     return "Only an upcoming event can be started.";
   }
+  if (message.includes("Only an ended auction event can be reopened")) {
+    return "Only an ended event can be reopened.";
+  }
+  if (message.includes("Delete all bids and winner data before reopening")) {
+    return "Delete all bids for this event before reopening it.";
+  }
   if (message.includes("End bidding before choosing another presentation event.")) {
     return "End bidding before choosing another presentation event.";
   }

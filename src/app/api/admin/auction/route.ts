@@ -301,13 +301,13 @@ export async function POST(request: Request) {
   if (!(await isAdminRequest())) return unauthorized();
   const body = (await request.json().catch(() => null)) as {
     id?: string;
-    action?: "start_auction" | "start" | "end" | "present" | "move_up" | "move_down" | "duplicate" | "payment";
+    action?: "start_auction" | "start" | "end" | "reopen" | "present" | "move_up" | "move_down" | "duplicate" | "payment";
     participantId?: string;
     paymentStatus?: "pending" | "paid" | "waived";
   } | null;
   if (
     !body || (body.action !== "start_auction" && !body.id) ||
-    !["start_auction", "start", "end", "present", "move_up", "move_down", "duplicate", "payment"].includes(body.action ?? "")
+    !["start_auction", "start", "end", "reopen", "present", "move_up", "move_down", "duplicate", "payment"].includes(body.action ?? "")
   ) {
     return noStoreJson({ error: "A valid auction action is required." }, { status: 400 });
   }
@@ -326,6 +326,16 @@ export async function POST(request: Request) {
         p_auction_id: body.id,
       });
       if (activationError) throw activationError;
+    } else if (body.action === "reopen") {
+      const { error: reopenError } = await client.rpc("reopen_auction", {
+        p_auction_id: body.id,
+      });
+      if (reopenError) {
+        if (reopenError.code === "PGRST202") {
+          return noStoreJson({ error: "Event reopening is not available yet. Apply the reopening migration first." }, { status: 503 });
+        }
+        throw reopenError;
+      }
     } else if (body.action === "end") {
       const { error: endError } = await client.rpc("end_auction", {
         p_auction_id: body.id,

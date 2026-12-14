@@ -10,7 +10,15 @@
       "passed": true
     },
     {
+      "scenario": "An ended event with bids cannot be reopened",
+      "passed": true
+    },
+    {
       "scenario": "Mobile confirmation clears all bids and participants, preserves events and returns participants to registration",
+      "passed": true
+    },
+    {
+      "scenario": "Mobile reopening can be cancelled and starts a fresh round on all tabs after deletion",
       "passed": true
     }
   ]

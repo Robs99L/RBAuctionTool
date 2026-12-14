@@ -102,6 +102,13 @@ async function confirm(client) {
   })()`);
   await waitFor(client, "document.querySelector('dialog[open] button[type=submit]')?.disabled === false", "Confirmation enabled");
 }
+async function select(client, title) {
+  assert(await client.evaluate(`(() => {
+    const button = [...document.querySelectorAll('button[aria-pressed]')].find(button => button.querySelector('strong')?.textContent === ${JSON.stringify(title)});
+    if (!button) return false;
+    button.click(); return true;
+  })()`));
+}
 const readState = client => client.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(DEMO_STATE_KEY)}))`);
 const eventSettings = auctions => auctions.map(auction => {
   const settings = { ...auction };
@@ -138,6 +145,11 @@ try {
   assert(await participant.evaluate("document.body.innerText.includes('Place bid')"));
   pass("Event deletion preserves registrations, every event and the other event’s bids across tabs");
 
+  await select(admin, state.auctions[1].title);
+  assert(await admin.evaluate("[...document.querySelectorAll('button')].find(button => button.innerText.trim() === 'Reopen this event')?.disabled === true"));
+  pass("An ended event with bids cannot be reopened");
+  await select(admin, state.auctions[0].title);
+
   await admin.call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await click(admin, "Delete bids & participants");
   await waitFor(admin, "Boolean(document.querySelector('dialog[open]'))", "Global deletion dialog");
@@ -155,6 +167,31 @@ try {
   await waitFor(participant, "Boolean(document.querySelector('input[type=email]'))", "Participant registration restored");
   assert.equal(await admin.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
   pass("Mobile confirmation clears all bids and participants, preserves events and returns participants to registration");
+
+  await select(admin, state.auctions[1].title);
+  await click(admin, "Reopen this event");
+  await waitFor(admin, "Boolean(document.querySelector('[role=alertdialog]'))", "Reopening confirmation");
+  assert(await admin.evaluate("document.querySelector('[role=alertdialog]').innerText.includes('15-second countdown')"));
+  assert(await admin.evaluate(`(() => {
+    const dialog = document.querySelector('[role=alertdialog]').getBoundingClientRect();
+    return dialog.left >= 0 && dialog.right <= innerWidth && dialog.top >= 0 && dialog.bottom <= innerHeight;
+  })()`));
+  await click(admin, "Cancel");
+  assert.deepEqual((await readState(admin)).auctions, afterAll.auctions);
+  await click(admin, "Reopen this event");
+  await click(admin, "Reopen event");
+  await waitFor(admin, "!document.querySelector('[role=alertdialog]')", "Reopening completed");
+  const reopened = await readState(admin);
+  assert.equal(reopened.auctions[1].status, "active");
+  assert.equal(reopened.auctions[1].ends_at, null);
+  assert.equal(reopened.auctions[1].presentation_selected, true);
+  assert(Date.parse(reopened.auctions[1].starts_at) > Date.now());
+  assert.equal(reopened.auctions[0].status, "ended");
+  assert.equal(reopened.auctions[2].status, "upcoming");
+  assert.deepEqual(reopened.participants, []);
+  assert.deepEqual(reopened.bids, []);
+  await waitFor(presentation, `document.getElementById('presentation-event-title')?.innerText === ${JSON.stringify(state.auctions[1].title)}`, "Reopened event on presentation");
+  pass("Mobile reopening can be cancelled and starts a fresh round on all tabs after deletion");
 } finally {
   await writeFile("qa/auction-activity-browser-results.json", JSON.stringify({ origin, results }, null, 2) + "\n");
   for (const page of pages) page.socket.close();

@@ -14,7 +14,7 @@ import { POST, PUT } from "./route";
 
 const auctions = [{ id: "next", status: "upcoming", presentation_selected: true },
   { id: "previous", status: "ended", presentation_selected: false }];
-function request(origin = "https://auction.example", action: "present" | "start_auction" = "present") {
+function request(origin = "https://auction.example", action: "present" | "start_auction" | "reopen" = "present") {
   return new Request("https://auction.example/api/admin/auction", {
     method: "POST", headers: { origin, "Content-Type": "application/json" },
     body: JSON.stringify(action === "start_auction" ? { action } : { id: "next", action }),
@@ -111,5 +111,45 @@ describe("administrator presentation action", () => {
       expect(await response.json()).toEqual({ error: "End bidding before choosing another presentation event." });
       expect(mocks.from).not.toHaveBeenCalled();
     } finally { log.mockRestore(); }
+  });
+});
+
+describe("administrator event reopening", () => {
+  it("uses only the server reopening transaction and returns the updated event", async () => {
+    const reopened = { id: "next", status: "active", starts_at: "2026-12-14T18:00:15Z", ends_at: null };
+    const query = { select: vi.fn(), eq: vi.fn(), single: vi.fn().mockResolvedValue({ data: reopened, error: null }) };
+    query.select.mockReturnValue(query);
+    query.eq.mockReturnValue(query);
+    mocks.from.mockReturnValue(query);
+    const response = await POST(request("https://auction.example", "reopen"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ auction: reopened });
+    expect(mocks.rpc.mock.calls).toEqual([["reopen_auction", { p_auction_id: "next" }]]);
+  });
+  it("requires an administrator session and a same-origin request", async () => {
+    expect((await POST(request("https://untrusted.example", "reopen"))).status).toBe(403);
+    mocks.authorized.mockResolvedValue(false);
+    expect((await POST(request("https://auction.example", "reopen"))).status).toBe(401);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["Delete all bids and winner data before reopening this event.", "Delete all bids for this event before reopening it."],
+    ["Only an ended auction event can be reopened.", "Only an ended event can be reopened."],
+  ])("reports the reopening condition: %s", async (message, expected) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      mocks.rpc.mockResolvedValue({ error: { message } });
+      const response = await POST(request("https://auction.example", "reopen"));
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ error: expected });
+      expect(mocks.from).not.toHaveBeenCalled();
+    } finally { log.mockRestore(); }
+  });
+  it("reports a missing migration without claiming that the event reopened", async () => {
+    mocks.rpc.mockResolvedValue({ error: { code: "PGRST202" } });
+    const response = await POST(request("https://auction.example", "reopen"));
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toContain("Apply the reopening migration");
+    expect(mocks.from).not.toHaveBeenCalled();
   });
 });
