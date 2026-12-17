@@ -94,7 +94,7 @@ async function waitFor(client, expression, label, timeout = 25_000) {
 async function click(client, label, dialog = false) {
   assert(await client.evaluate(`(() => {
     const root = ${dialog ? "document.querySelector('[role=alertdialog]')" : "document"};
-    const button = [...root.querySelectorAll('button')].find(button => button.innerText.trim() === ${JSON.stringify(label)});
+    const button = [...root.querySelectorAll('button')].find(button => button.innerText.trim() === ${JSON.stringify(label)} || button.getAttribute('aria-label') === ${JSON.stringify(label)});
     if (!button || button.disabled) return false;
     button.click(); return true;
   })()`), `Enabled button: ${label}; current buttons: ${await client.evaluate("[...document.querySelectorAll('button')].map(button => ({ text: button.innerText.trim(), disabled: button.disabled }))")}`);
@@ -169,6 +169,33 @@ try {
   await waitFor(presentation, "document.getElementById('presentation-event-title')?.textContent === 'Original Eames Lounge Chair'", "Started auction survives reload");
   pass("The first event stays on screen after reload");
 
+  const queueBeforeSwitch = await admin.evaluate(`localStorage.getItem(${JSON.stringify(DEMO_STATE_KEY)})`);
+  await click(presentation, "Show QR code");
+  await waitFor(presentation, "Boolean(document.getElementById('presentation-welcome-title'))", "Return to QR welcome slide");
+  assert.equal(await presentation.evaluate("!document.getElementById('presentation-event-title') && document.querySelector('[role=timer]') === null"), true);
+  assert.equal(await admin.evaluate(`localStorage.getItem(${JSON.stringify(DEMO_STATE_KEY)})`), queueBeforeSwitch);
+  pass("Returning to the large QR slide leaves the auction queue and bidding state unchanged");
+  for (const [width, height] of [[1920, 1080], [1280, 720], [390, 844]]) {
+    await presentation.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 600 });
+    await presentation.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+    assert.equal(await presentation.evaluate(`(() => {
+      const qr = document.querySelector('img[alt^="Scan this QR"]').getBoundingClientRect();
+      const button = document.querySelector('button[aria-label="Show event"]').getBoundingClientRect();
+      return document.documentElement.scrollWidth <= innerWidth && qr.top >= 0 && qr.bottom <= innerHeight
+        && button.left >= 0 && button.right <= innerWidth && button.top >= 0 && button.bottom <= innerHeight;
+    })()`), true, `Returned QR slide and event switch fit ${width}x${height}`);
+    await click(presentation, "Show event");
+    await waitFor(presentation, "Boolean(document.getElementById('presentation-event-title'))", "Switch back to event");
+    await click(presentation, "Show QR code");
+    await waitFor(presentation, "Boolean(document.getElementById('presentation-welcome-title'))", "Switch back to QR");
+    const screenshot = await presentation.call("Page.captureScreenshot", { format: "png" });
+    await writeFile(new URL(`../qa/presentation-return-qr-${width}x${height}.png`, import.meta.url), Buffer.from(screenshot.data, "base64"));
+    pass(`Returning between event and QR slide works at ${width}x${height}`);
+  }
+  await presentation.call("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  await click(presentation, "Show event");
+  await waitFor(presentation, "Boolean(document.getElementById('presentation-event-title'))", "Event before start");
+
   await click(admin, "Start this event");
   await waitFor(admin, "Boolean(document.querySelector('[role=alertdialog]'))", "Start confirmation");
   await click(admin, "Start event", true);
@@ -182,17 +209,31 @@ try {
   pass("Selecting another admin event cannot switch presentation during active bidding or its countdown");
 
   await waitFor(presentation, "document.querySelector('[role=timer]')?.getAttribute('aria-label')?.endsWith('seconds remaining')", "Bidding countdown ends", 20_000);
+  await click(presentation, "Show QR code");
+  await waitFor(presentation, "Boolean(document.getElementById('presentation-welcome-title'))", "QR slide during live bidding");
+  assert.equal(await admin.evaluate(`Date.parse(JSON.parse(localStorage.getItem(${JSON.stringify(DEMO_STATE_KEY)})).auctions.find(item => item.id === 'demo-auction').starts_at)`), deadline);
+  assert.equal(await admin.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(DEMO_STATE_KEY)})).auctions.find(item => item.id === 'demo-auction').status`), "active");
+  pass("The QR slide can be shown during live bidding without changing the event or timer");
   await select(admin, "Original Eames Lounge Chair");
   await click(admin, "End bidding");
   await waitFor(admin, "Boolean(document.querySelector('[role=alertdialog]'))", "End confirmation");
   await click(admin, "End bidding", true);
+  await waitFor(presentation, `JSON.parse(localStorage.getItem(${JSON.stringify(DEMO_STATE_KEY)})).auctions.find(item => item.id === 'demo-auction').status === 'ended'`, "Presentation receives bidding close");
+  assert.equal(await presentation.evaluate("Boolean(document.getElementById('presentation-welcome-title'))"), true);
+  await click(presentation, "Show event");
   await waitFor(presentation, "document.body.innerText.includes('Bidding closed')", "Presentation ends");
   assert.equal(await presentation.evaluate("document.getElementById('presentation-event-title').textContent"), "Original Eames Lounge Chair");
   pass("Ending a round keeps its final event on screen");
 
+  await click(presentation, "Show QR code");
+  await waitFor(presentation, "Boolean(document.getElementById('presentation-welcome-title'))", "QR slide before next event");
   await select(admin, "Limited Edition Floor Lamp");
   await click(admin, "Show in presentation");
+  await waitFor(presentation, `JSON.parse(localStorage.getItem(${JSON.stringify(DEMO_STATE_KEY)})).auctions.find(item => item.id === 'demo-auction-2').presentation_selected === true`, "Next event selection received");
+  assert.equal(await presentation.evaluate("Boolean(document.getElementById('presentation-welcome-title'))"), true);
+  await click(presentation, "Show event");
   await waitFor(presentation, "document.getElementById('presentation-event-title')?.textContent === 'Limited Edition Floor Lamp'", "Next preview");
+  pass("The QR slide stays visible across event updates and Show event returns to the latest event");
   assert.equal(await presentation.evaluate("document.querySelector('[role=timer]') === null"), true);
   pass("After closing bidding the administrator can show the next upcoming event");
   await admin.call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });

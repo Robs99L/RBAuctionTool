@@ -31,6 +31,7 @@ export function PresentationView({
   nextEventName?: string;
   demo?: boolean;
 }) {
+  const [welcomeRequested, setWelcomeRequested] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenSupported, setFullscreenSupported] = useState(false);
   const [fullscreenError, setFullscreenError] = useState("");
@@ -58,7 +59,7 @@ export function PresentationView({
   const winners = leaderboard.filter(entry => entry.is_winner);
   const content = auction ? getAuctionContent(auction) : null;
   const visibleEntries = leaderboard.slice(0, Math.max(10, auction?.winner_count ?? 10));
-  const showWelcome = !auction && !loading && !error;
+  const showWelcome = welcomeRequested || (!auction && !loading && !error);
   const eventImage = auction?.image_url ? (
     <PresentationEventImage key={auction.image_url} src={auction.image_url} title={auction.title} />
   ) : null;
@@ -85,6 +86,20 @@ export function PresentationView({
             <span className={connection === "live" && !error ? styles.liveDot : styles.offlineDot} aria-hidden="true" />
             {demo ? "Local demo" : error || connection === "offline" ? "Reconnecting" : connection === "live" ? "Live" : "Connecting"}
           </span>
+          {auction && <button
+            className={styles.fullscreenButton}
+            type="button"
+            onClick={() => setWelcomeRequested(!showWelcome)}
+            aria-label={showWelcome ? "Show event" : "Show QR code"}
+            title={showWelcome ? "Show event" : "Show QR code"}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              {showWelcome
+                ? <path d="M4 4h16v16H4zM4 10h16M12 10v10" />
+                : <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h3v3h3v3h-6zM21 12v3M12 12h3M12 18v3" />}
+            </svg>
+            <span className={styles.fullscreenLabel}>{showWelcome ? "Show event" : "Show QR code"}</span>
+          </button>}
           <button className={styles.fullscreenButton} type="button" onClick={toggleFullscreen} disabled={!fullscreenSupported} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d={fullscreen ? "M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6" : "M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"} />
@@ -98,7 +113,7 @@ export function PresentationView({
       {fullscreenError && <p className={styles.message} role="status">{fullscreenError}</p>}
       {error && auction && <p className={styles.message} role="status">Live updates are temporarily unavailable. Reconnecting automatically.</p>}
 
-      {auction ? (
+      {auction && !showWelcome ? (
         <div className={styles.content}>
           <section className={styles.event} aria-labelledby="presentation-event-title">
             {eventImage}
@@ -175,7 +190,7 @@ export function PresentationView({
         <ChristmasGifts />
         <span>{showWelcome ? "Make a difference this Christmas" : auction?.status === "ended" ? "Final results" : "Leaderboard updates automatically"}</span>
         {showWelcome && <span className={styles.nextEvent}>We’ll begin shortly</span>}
-        {nextEventName && <span className={styles.nextEvent}>Next event: <strong>{nextEventName}</strong></span>}
+        {nextEventName && !showWelcome && <span className={styles.nextEvent}>Next event: <strong>{nextEventName}</strong></span>}
       </footer>
     </main>
   );

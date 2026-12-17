@@ -1,59 +1,22 @@
 {
-  "date": "2026-12-07T08:17:48.483Z",
+  "date": "2026-12-17T14:44:54.137Z",
   "mode": "Isolated local demo browser; no Supabase service or production changes",
-  "results": [
+  "results": [],
+  "failures": [
     {
-      "scenario": "The QR welcome slide appears before auction start while participant registration is open",
-      "passed": true
+      "path": "/admin",
+      "error": "Uncaught"
     },
     {
-      "scenario": "The welcome title and square QR fit 1920x1080 without clipping",
-      "passed": true
+      "path": "/presentation",
+      "error": "Uncaught"
     },
     {
-      "scenario": "The welcome title and square QR fit 1280x720 without clipping",
-      "passed": true
+      "path": "/",
+      "error": "Uncaught"
     },
     {
-      "scenario": "The welcome title and square QR fit 3840x2160 without clipping",
-      "passed": true
-    },
-    {
-      "scenario": "The welcome title and square QR fit 390x844 without clipping",
-      "passed": true
-    },
-    {
-      "scenario": "Reloading before start retains the QR welcome slide",
-      "passed": true
-    },
-    {
-      "scenario": "Start auction shows the first queued event even when the admin had selected a later event; bidding and timers stay closed",
-      "passed": true
-    },
-    {
-      "scenario": "The first event stays on screen after reload",
-      "passed": true
-    },
-    {
-      "scenario": "Start this event separately opens the synchronized 15-second countdown",
-      "passed": true
-    },
-    {
-      "scenario": "Selecting another admin event cannot switch presentation during active bidding or its countdown",
-      "passed": true
-    },
-    {
-      "scenario": "Ending a round keeps its final event on screen",
-      "passed": true
-    },
-    {
-      "scenario": "After closing bidding the administrator can show the next upcoming event",
-      "passed": true
-    },
-    {
-      "scenario": "The admin presentation control fits a 390-pixel mobile viewport",
-      "passed": true
+      "error": "Admin welcome control: Hmmm… can't reach this page\n\n127.0.0.1 refused to connect.\n\nTry:\n\nChecking the connection\nChecking the proxy and the firewall\nERR_CONNECTION_REFUSED\nRefresh\nMicrosoft Edge"
     }
-  ],
-  "failures": []
+  ]
 }

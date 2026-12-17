@@ -33,7 +33,9 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next/qr-switch-qa/types/**/*.ts",
+    ".next/qr-switch-qa/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
