@@ -1042,7 +1042,7 @@ function JoinExperience({ auction, nextEventName, onJoined, onJoin }: {
 
       <section className="flex min-w-0 items-center px-4 py-5 sm:px-12 sm:py-10 lg:px-16">
         <div className="flex w-full max-w-lg flex-col">
-          <h2 className="wrap-anywhere text-2xl font-semibold leading-tight sm:text-4xl">Welcome to the OPS/IND Charity Auction</h2>
+          <h2 className="wrap-anywhere text-2xl font-semibold leading-tight sm:text-4xl">Welcome to the OPS/IND/PXP Charity Auction</h2>
           <p className="mt-2 text-lg font-semibold text-forest sm:mt-3">
             {auction.status === "ended" ? "Rejoin to see your result." : "Join the bidding."}
           </p>
